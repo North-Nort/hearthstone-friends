@@ -312,3 +312,17 @@ body{
 .effect-row .form-grid{gap:10px}
 .effect-summary{margin-top:12px;padding:9px 11px;border-radius:8px;background:#0d1724;color:#9cdbcf;font-size:12px;line-height:1.5}
 @media(max-width:560px){.effects-builder-heading{align-items:flex-start;flex-direction:column}.effects-builder-heading .secondary-button{width:100%}}
+
+/* Card keyword mechanics */
+.keywords-builder{margin:14px 0;padding:16px;border:1px solid #536680;border-radius:14px;background:linear-gradient(145deg,#1d2b3d,#141e2d)}
+.keywords-builder h3{margin:5px 0;color:#f2dfbd;font:18px 'Russo One'}
+.keywords-builder>p{margin:6px 0 12px;color:#b8c2d2;font-size:12px}
+.keyword-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.keyword-option{display:flex;align-items:flex-start;gap:9px;padding:12px;border:1px solid #61718a;border-radius:9px;background:#ffffff08;cursor:pointer}
+.keyword-option input{margin-top:3px;accent-color:#e3bd78}
+.keyword-option span{display:grid;gap:5px}
+.keyword-option strong{font-size:12px;color:#f2d394}
+.keyword-option small{font-size:11px;line-height:1.4;color:#b8c2d2}
+.unit-keywords{position:absolute;left:4px;right:4px;bottom:30px;padding:4px 5px;border-radius:6px;background:#101722eF;color:#f5d994;font-size:10px;line-height:1.35;pointer-events:none}
+.image-unit-card{position:relative}
+@media(max-width:700px){.keyword-options{grid-template-columns:1fr}}
