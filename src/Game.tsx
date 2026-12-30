@@ -6,7 +6,7 @@ import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-r
 type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean }
 type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[] }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null }
-type Room = { id: string; room_code: string; player1_id: string; player2_id: string | null; player1_name: string; player2_name: string | null; status: string; game_state: GameState | null }
+type Room = { id: string; room_code: string; player1_id: string; player2_id: string | null; player1_name: string; player2_name: string | null; player1_deck: string[] | null; player2_deck: string[] | null; status: string; game_state: GameState | null }
 
 function playerId() {
   const key = 'card-game-player-id'
@@ -22,10 +22,8 @@ function shuffle<T,>(items: T[]) {
   }
   return result
 }
-function makeInitialState(ids: [string, string], names: [string, string], cards: Card[]): GameState {
-  const pool = cards.filter(c => c.card_type === 'Существо' || c.card_type === 'Заклинание')
-  const fallback = pool.length ? pool : cards
-  const decks = [shuffle(fallback).slice(0, 12), shuffle(fallback).slice(0, 12)]
+function makeInitialState(ids: [string, string], names: [string, string], chosenDecks: [Card[], Card[]]): GameState {
+  const decks: [Card[], Card[]] = [shuffle(chosenDecks[0]), shuffle(chosenDecks[1])]
   const makePlayer = (i: 0 | 1): PlayerState => ({
     id: ids[i], name: names[i], health: 30, mana: 1, maxMana: 1,
     hand: decks[i].splice(0, 3), board: []
@@ -35,7 +33,7 @@ function makeInitialState(ids: [string, string], names: [string, string], cards:
 }
 function code() { return Math.random().toString(36).slice(2, 8).toUpperCase() }
 
-export default function Game({ cards, onBack }: { cards: Card[]; onBack: () => void }) {
+export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; selectedDeck: Card[]; onBack: () => void }) {
   const [me] = useState(playerId)
   const [room, setRoom] = useState<Room | null>(null)
   const [game, setGame] = useState<GameState | null>(null)
@@ -65,12 +63,12 @@ export default function Game({ cards, onBack }: { cards: Card[]; onBack: () => v
 
   async function createRoom() {
     if (!supabase) return
-    if (cards.length < 1) { setMessage('Сначала добавь хотя бы одну карту в библиотеку.'); return }
+    if (selectedDeck.length !== 30) { setMessage('Перед созданием комнаты собери колоду ровно из 30 карт во вкладке «Колоды».'); return }
     setBusy(true); setMessage('')
     const roomCode = code()
     localStorage.setItem('card-game-player-name', name.trim() || 'Игрок')
     const { data, error } = await supabase.from('game_rooms').insert({
-      room_code: roomCode, player1_id: me, player2_id: null, player1_name: name.trim() || 'Игрок 1', player2_name: null, status: 'waiting', game_state: null
+      room_code: roomCode, player1_id: me, player2_id: null, player1_name: name.trim() || 'Игрок 1', player2_name: null, player1_deck: selectedDeck.map(c => c.id), player2_deck: null, status: 'waiting', game_state: null
     }).select('*').single()
     if (error) setMessage(error.message)
     else { setRoom(data as Room); setRoomCode(roomCode); setGame(null) }
@@ -86,9 +84,9 @@ export default function Game({ cards, onBack }: { cards: Card[]; onBack: () => v
     if (findError || !found) { setMessage(findError?.message || 'Комната не найдена или матч уже начался.'); setBusy(false); return }
     const current = found as Room
     if (current.player1_id === me) { setMessage('Ты уже создатель этой комнаты. Открой её на другом устройстве для второго игрока.'); setRoom(current); setBusy(false); return }
-    const state = makeInitialState([current.player1_id, me], [current.player1_name || 'Игрок 1', name.trim() || 'Игрок 2'], cards)
+    if (selectedDeck.length !== 30) { setMessage('Перед входом в комнату собери колоду ровно из 30 карт во вкладке «Колоды».'); setBusy(false); return }\n    const firstDeck = (current.player1_deck || []).map(id => cards.find(c => c.id === id)).filter((c): c is Card => !!c)\n    if (firstDeck.length !== 30) { setMessage('Колода создателя комнаты неполная или содержит удалённые карты. Попроси его пересоздать комнату.'); setBusy(false); return }\n    const state = makeInitialState([current.player1_id, me], [current.player1_name || 'Игрок 1', name.trim() || 'Игрок 2'], [firstDeck, selectedDeck])
     const { data, error } = await supabase.from('game_rooms').update({
-      player2_id: me, player2_name: name.trim() || 'Игрок 2', status: 'playing', game_state: state
+      player2_id: me, player2_name: name.trim() || 'Игрок 2', player2_deck: selectedDeck.map(c => c.id), status: 'playing', game_state: state
     }).eq('id', current.id).is('player2_id', null).select('*').maybeSingle()
     if (error || !data) setMessage(error?.message || 'В комнату уже вошёл другой игрок. Попробуй другой код.')
     else { setRoom(data as Room); setGame(state); localStorage.setItem('card-game-player-name', name.trim() || 'Игрок 2') }
