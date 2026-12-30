@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { supabase, isSupabaseConfigured } from './supabase'
-import type { Card, CardEffect } from './types'
+import type { Card, CardEffect, CardKeyword } from './types'
 import Game from './Game'
 import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
 
-const classes = ['Нейтральный', 'Воин', 'Маг', 'Охотник', 'Разбойник', 'Жрец', 'Шаман', 'Чернокнижник', 'Паладин', 'Друид']
+const classes = ['Самый обычный класс']
 const types = ['Существо', 'Заклинание', 'Оружие']
 const rarities = ['Обычная', 'Редкая', 'Эпическая', 'Легендарная']
-const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: 'Нейтральный', rarity: 'Обычная', card_text: '' }
+const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: 'Самый обычный класс', rarity: 'Обычная', card_text: '' }
 
 function App() {
   const [cards, setCards] = useState<Card[]>([])
@@ -21,6 +21,7 @@ function App() {
   const [editing, setEditing] = useState<Card | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [effects, setEffects] = useState<CardEffect[]>([])
+  const [keywords, setKeywords] = useState<CardKeyword[]>([])
   const [image, setImage] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -65,16 +66,15 @@ function App() {
       const raw = JSON.parse(await file.text())
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('В JSON должен находиться один объект карты.')
       const typeMap: Record<string, string> = { minion: 'Существо', spell: 'Заклинание', weapon: 'Оружие' }
-      const classMap: Record<string, string> = { neutral: 'Нейтральный', warrior: 'Воин', mage: 'Маг', hunter: 'Охотник', rogue: 'Разбойник', priest: 'Жрец', shaman: 'Шаман', warlock: 'Чернокнижник', paladin: 'Паладин', druid: 'Друид' }
       const rarityMap: Record<string, string> = { common: 'Обычная', rare: 'Редкая', epic: 'Эпическая', legendary: 'Легендарная' }
       const rawType = String(raw.Type ?? raw.type ?? 'minion').toLowerCase()
-      const rawClass = String(raw.CustomClass || raw.Class || 'Neutral')
       const rawRarity = String(raw.Rarity || 'Common')
       const text = String(raw.Text ?? raw.card_text ?? '').replace(/\[\/?b\]/gi, '').replace(/\[\/?i\]/gi, '').trim()
       const importedName = String(raw.Title ?? raw.name ?? '').trim()
       if (!importedName) throw new Error('В файле не найдено название карты (Title).')
       setEditing(null)
       setEffects(Array.isArray(raw.effects) ? raw.effects as CardEffect[] : [])
+      setKeywords(Array.isArray(raw.keywords) ? raw.keywords as CardKeyword[] : [])
       setForm({
         name: importedName,
         mana: Number(raw.Cost?.Value ?? raw.mana ?? 0),
@@ -82,7 +82,7 @@ function App() {
         health: Number(raw.Health ?? raw.health ?? 0),
         card_type: typeMap[rawType] ?? 'Существо',
         tribe_school: String(raw.Tribe ?? raw.tribe_school ?? ''),
-        card_class: classMap[rawClass.toLowerCase()] ?? (rawClass === 'Neutral' ? 'Нейтральный' : rawClass),
+        card_class: 'Самый обычный класс',
         rarity: rarityMap[rawRarity.toLowerCase()] ?? rawRarity,
         card_text: text,
       })
@@ -97,12 +97,13 @@ function App() {
   }
 
   function openNew() {
-    setEditing(null); setForm(emptyForm); setEffects([]); setImage(null); setError(''); setEditorOpen(true)
+    setEditing(null); setForm(emptyForm); setEffects([]); setKeywords([]); setImage(null); setError(''); setEditorOpen(true)
   }
   function openEdit(card: Card) {
     setEditing(card)
-    setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: card.card_class ?? 'Нейтральный', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
+    setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: 'Самый обычный класс', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
     setEffects(Array.isArray(card.effects) ? card.effects : [])
+    setKeywords(Array.isArray(card.keywords) ? card.keywords : [])
     setImage(null); setError(''); setEditorOpen(true)
   }
 
@@ -118,7 +119,7 @@ function App() {
       if (uploadError) { setError(uploadError.message); setSaving(false); return }
       image_path = path
     }
-    const payload = { ...form, mana: Number(form.mana), attack: Number(form.attack), health: Number(form.health), tribe_school: form.tribe_school || null, card_text: form.card_text || null, effects, image_path, updated_at: new Date().toISOString() }
+    const payload = { ...form, mana: Number(form.mana), attack: Number(form.attack), health: Number(form.health), tribe_school: form.tribe_school || null, card_text: form.card_text || null, effects, keywords, image_path, updated_at: new Date().toISOString() }
     const result = editing
       ? await supabase.from('cards').update(payload).eq('id', editing.id)
       : await supabase.from('cards').insert(payload)
@@ -192,6 +193,21 @@ function App() {
         <label>Раса / школа магии<input value={form.tribe_school} onChange={e => setForm({...form, tribe_school:e.target.value})} placeholder="Дракон, Огонь..."/></label>
       </div>
       <label>Текст карты<textarea rows={3} value={form.card_text} onChange={e => setForm({...form, card_text:e.target.value})} placeholder="Описание и свойства карты..."/></label>
+      <section className="keywords-builder">
+        <div className="eyebrow">КЛЮЧЕВЫЕ МЕХАНИКИ</div>
+        <h3>Свойства существа</h3>
+        <p>Отметь механики, которые будут работать автоматически в матче.</p>
+        <div className="keyword-options">
+          {([
+            ['divine_shield', 'Божественный щит', 'Первый полученный урон поглощается.'],
+            ['taunt', 'Провокация', 'Противник должен атаковать это существо.'],
+            ['charge', 'Натиск', 'Может сразу атаковать существ, но не героя.'],
+          ] as [CardKeyword, string, string][]).map(([key, title, description]) => <label className="keyword-option" key={key}>
+            <input type="checkbox" checked={keywords.includes(key)} onChange={e => setKeywords(current => e.target.checked ? [...current, key] : current.filter(item => item !== key))}/>
+            <span><strong>{title}</strong><small>{description}</small></span>
+          </label>)}
+        </div>
+      </section>
       <section className="effects-builder">
         <div className="effects-builder-heading"><div><div className="eyebrow">ИГРОВАЯ ЛОГИКА</div><h3>Способности карты</h3></div><button type="button" className="secondary-button" onClick={() => setEffects([...effects, { trigger: 'on_damage', action: 'deal_damage', target: 'all_enemies', amount: 2 }])}>＋ Добавить эффект</button></div>
         <p className="effects-help">Текст выше — описание для игрока. Здесь задаётся правило, которое реально выполнит игровой движок.</p>

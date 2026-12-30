@@ -3,10 +3,17 @@ import { supabase } from './supabase'
 import type { Card } from './types'
 import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-react'
 
-type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean }
-type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[] }
+type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
+type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null }
 
+function hasKeyword(card: Card, keyword: string) { return (card.keywords ?? []).includes(keyword as never) }
+function dealUnitDamage(unit: Unit, amount: number) {
+  if (amount <= 0) return false
+  if (unit.divineShield) { unit.divineShield = false; return false }
+  unit.health -= amount
+  return true
+}
 function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, trigger: 'on_play' | 'on_damage') {
   const effects = card.effects ?? []
   for (const effect of effects) {
@@ -43,7 +50,7 @@ function makeInitialState(ids: [string, string], names: [string, string], chosen
   const decks: [Card[], Card[]] = [shuffle(chosenDecks[0]), shuffle(chosenDecks[1])]
   const makePlayer = (i: 0 | 1): PlayerState => ({
     id: ids[i], name: names[i], health: 30, mana: 1, maxMana: 1,
-    hand: decks[i].splice(0, 3), board: []
+    hand: decks[i].splice(0, 3), board: [], heroPowerUsed: false
   })
   const players: [PlayerState, PlayerState] = [makePlayer(0), makePlayer(1)]
   return { players, decks: [decks[0], decks[1]], turn: 0, turnNumber: 1, winner: null }
@@ -132,7 +139,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     player.mana -= card.mana
     if (card.card_type === 'Существо') {
       if (player.board.length >= 7) { setMessage('На поле может быть не больше 7 существ.'); return }
-      player.board.push({ instanceId: crypto.randomUUID(), card, health: card.health, canAttack: false })
+      player.board.push({ instanceId: crypto.randomUUID(), card, health: card.health, canAttack: hasKeyword(card, 'charge'), canAttackHero: false, divineShield: hasKeyword(card, 'divine_shield') })
     } else {
       next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - Math.max(1, card.attack || 2))
     }
@@ -147,21 +154,42 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     const next = structuredClone(game)
     const attacker = next.players[myPlayerIndex].board.find(u => u.instanceId === attackerId)
     if (!attacker || !attacker.canAttack) return
+    const enemyBoard = next.players[opponentIndex].board
+    const taunts = enemyBoard.filter(unit => hasKeyword(unit.card, 'taunt'))
+    if (taunts.length && (target === 'hero' || !taunts.some(unit => unit.instanceId === target))) {
+      setMessage('Сначала нужно атаковать существо с Провокацией.')
+      return
+    }
+    if (target === 'hero' && !attacker.canAttackHero) { setMessage('Это существо пока может атаковать только других существ.'); return }
     attacker.canAttack = false
     if (target === 'hero') {
       next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - attacker.card.attack)
     } else {
       const defender = next.players[opponentIndex].board.find(u => u.instanceId === target)
       if (!defender) return
-      defender.health -= attacker.card.attack
-      attacker.health -= defender.card.attack
-      if (attacker.card.attack > 0) resolveCardEffects(next, opponentIndex, defender.card, 'on_damage')
-      if (defender.card.attack > 0) resolveCardEffects(next, myPlayerIndex, attacker.card, 'on_damage')
+      const defenderDamaged = dealUnitDamage(defender, attacker.card.attack)
+      const attackerDamaged = dealUnitDamage(attacker, defender.card.attack)
+      if (defenderDamaged) resolveCardEffects(next, opponentIndex, defender.card, 'on_damage')
+      if (attackerDamaged) resolveCardEffects(next, myPlayerIndex, attacker.card, 'on_damage')
       next.players[opponentIndex].board = next.players[opponentIndex].board.filter(u => u.health > 0)
       next.players[myPlayerIndex].board = next.players[myPlayerIndex].board.filter(u => u.health > 0)
     }
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
     setSelected(null)
+    await publish(next)
+  }
+
+  async function useHeroPower() {
+    if (!game || !mine || !isMyTurn || !room) return
+    if (mine.heroPowerUsed) { setMessage('Сила героя уже использована в этом ходу.'); return }
+    if (mine.mana < 3) { setMessage('Для силы героя нужно 3 маны.'); return }
+    const next = structuredClone(game)
+    const player = next.players[myPlayerIndex]
+    player.mana -= 3
+    player.heroPowerUsed = true
+    next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - 2)
+    if (next.players[opponentIndex].health <= 0) next.winner = myIndex
+    setMessage('')
     await publish(next)
   }
 
@@ -172,9 +200,10 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     const p = next.players[nextIndex]
     p.maxMana = Math.min(10, Math.ceil((next.turnNumber + 1) / 2))
     p.mana = p.maxMana
+    p.heroPowerUsed = false
     const drawn = next.decks[nextIndex].shift()
     if (drawn) p.hand.push(drawn)
-    p.board = p.board.map(u => ({ ...u, canAttack: true }))
+    p.board = p.board.map(u => ({ ...u, canAttack: true, canAttackHero: true }))
     next.turn = nextIndex
     next.turnNumber += 1
     await publish(next)
@@ -213,9 +242,9 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       <div className="player-strip opponent-strip">
         <div className="hero-token opponent-token"><Shield/></div><div className="player-meta"><strong>{opponent.name}</strong><span>Соперник</span></div><div className="hero-health">{opponent.health} <small>HP</small></div><div className="mana-pips">{opponent.mana}/{opponent.maxMana} МАНЫ</div>
       </div>
-      <div className="board-row opponent-board">{opponent.board.length ? opponent.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`Цель: ${u.card.name}, здоровье ${u.health}`} className="unit-card enemy-unit image-unit-card" onClick={() => selected && attack(u.instanceId, selected)}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}{selected && <small className="target-hint">Выбрать целью</small>}<span className="unit-health-overlay">{u.health} ♥</span></button>) : <div className="empty-board">Поле соперника пусто</div>}</div>
+      <div className="board-row opponent-board">{opponent.board.length ? opponent.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`Цель: ${u.card.name}, здоровье ${u.health}`} className="unit-card enemy-unit image-unit-card" onClick={() => selected && attack(u.instanceId, selected)}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}{selected && <small className="target-hint">Выбрать целью</small>}<span className="unit-health-overlay">{u.health} ♥</span>{(u.divineShield || hasKeyword(u.card, 'taunt') || hasKeyword(u.card, 'charge')) && <span className="unit-keywords">{u.divineShield ? '✦ Щит ' : ''}{hasKeyword(u.card, 'taunt') ? '🛡 Провокация ' : ''}{hasKeyword(u.card, 'charge') ? '⚡ Натиск' : ''}</span>}</button>) : <div className="empty-board">Поле соперника пусто</div>}</div>
       <div className="battle-divider"><span>ПОЛЕ БОЯ</span></div>
-      <div className="board-row my-board">{mine.board.length ? mine.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`${u.card.name}, здоровье ${u.health}. ${u.canAttack ? 'Готов к атаке' : 'Ожидание'}`} className={`unit-card image-unit-card ${u.canAttack && isMyTurn ? 'ready-unit' : ''} ${selected === u.instanceId ? 'selected-unit' : ''}`} onClick={() => u.canAttack && isMyTurn ? setSelected(selected === u.instanceId ? null : u.instanceId) : undefined}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}<span className="unit-health-overlay">{u.health} ♥</span></button>) : <div className="empty-board">Твои существа появятся здесь</div>}</div>
+      <div className="board-row my-board">{mine.board.length ? mine.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`${u.card.name}, здоровье ${u.health}. ${u.canAttack ? 'Готов к атаке' : 'Ожидание'}`} className={`unit-card image-unit-card ${u.canAttack && isMyTurn ? 'ready-unit' : ''} ${selected === u.instanceId ? 'selected-unit' : ''}`} onClick={() => u.canAttack && isMyTurn ? setSelected(selected === u.instanceId ? null : u.instanceId) : undefined}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}<span className="unit-health-overlay">{u.health} ♥</span>{(u.divineShield || hasKeyword(u.card, 'taunt') || hasKeyword(u.card, 'charge')) && <span className="unit-keywords">{u.divineShield ? '✦ Щит ' : ''}{hasKeyword(u.card, 'taunt') ? '🛡 Провокация ' : ''}{hasKeyword(u.card, 'charge') ? '⚡ Натиск' : ''}</span>}</button>) : <div className="empty-board">Твои существа появятся здесь</div>}</div>
       <div className="player-strip my-strip">
         <div className="hero-token"><Shield/></div><div className="player-meta"><strong>{mine.name} (ты)</strong><span>Игрок</span></div><div className="hero-health">{mine.health} <small>HP</small></div><div className="mana-pips"><Zap size={14}/>{mine.mana}/{mine.maxMana} МАНЫ</div>
       </div>
@@ -223,6 +252,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
       <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} title={c.name} aria-label={`Сыграть карту: ${c.name}. Стоимость ${c.mana} маны`} className={`hand-card image-hand-card ${c.mana <= mine.mana && isMyTurn ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || c.mana > mine.mana}>{cardImageUrl(c.image_path) ? <img src={cardImageUrl(c.image_path)} alt="" /> : <span className="image-card-fallback">{c.name}</span>}</button>)}</div>
       <div className="battle-controls">
+        <button className="secondary-button" disabled={!isMyTurn || mine.heroPowerUsed || mine.mana < 3 || game.winner !== null} onClick={useHeroPower}><Zap size={15}/> Сила героя · 3 маны · 2 урона</button>
         <button className="secondary-button" disabled={!selected || !isMyTurn} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
         <button className="primary-button" disabled={!isMyTurn || game.winner !== null} onClick={endTurn}>Завершить ход</button>
       </div>
