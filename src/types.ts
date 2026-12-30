@@ -1,3 +1,10 @@
+export type CardEffect = {
+  trigger: 'on_play' | 'on_damage'
+  action: 'deal_damage'
+  target: 'enemy_hero' | 'all_enemies'
+  amount: number
+}
+
 export type Card = {
   id: string
   name: string
@@ -10,6 +17,7 @@ export type Card = {
   card_class: string | null
   rarity: string | null
   card_text: string | null
+  effects?: CardEffect[] | null
   created_by: string | null
   created_at: string
   updated_at: string

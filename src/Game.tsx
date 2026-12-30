@@ -6,6 +6,23 @@ import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-r
 type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean }
 type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[] }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null }
+
+function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, trigger: 'on_play' | 'on_damage') {
+  const effects = card.effects ?? []
+  for (const effect of effects) {
+    if (effect.trigger !== trigger || effect.action !== 'deal_damage') continue
+    const enemy = state.players[ownerIndex === 0 ? 1 : 0]
+    const amount = Math.max(1, Math.min(30, Number(effect.amount) || 1))
+    if (effect.target === 'enemy_hero') {
+      enemy.health = Math.max(0, enemy.health - amount)
+    } else if (effect.target === 'all_enemies') {
+      enemy.health = Math.max(0, enemy.health - amount)
+      enemy.board = enemy.board
+        .map(unit => ({ ...unit, health: unit.health - amount }))
+        .filter(unit => unit.health > 0)
+    }
+  }
+}
 type Room = { id: string; room_code: string; player1_id: string; player2_id: string | null; player1_name: string; player2_name: string | null; player1_deck: string[] | null; player2_deck: string[] | null; status: string; game_state: GameState | null }
 
 function playerId() {
@@ -119,6 +136,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     } else {
       next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - Math.max(1, card.attack || 2))
     }
+    resolveCardEffects(next, myPlayerIndex, card, 'on_play')
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
     setMessage('')
     await publish(next)
@@ -137,8 +155,10 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       if (!defender) return
       defender.health -= attacker.card.attack
       attacker.health -= defender.card.attack
-      if (defender.health <= 0) next.players[opponentIndex].board = next.players[opponentIndex].board.filter(u => u.instanceId !== target)
-      if (attacker.health <= 0) next.players[myPlayerIndex].board = next.players[myPlayerIndex].board.filter(u => u.instanceId !== attackerId)
+      if (attacker.card.attack > 0) resolveCardEffects(next, opponentIndex, defender.card, 'on_damage')
+      if (defender.card.attack > 0) resolveCardEffects(next, myPlayerIndex, attacker.card, 'on_damage')
+      next.players[opponentIndex].board = next.players[opponentIndex].board.filter(u => u.health > 0)
+      next.players[myPlayerIndex].board = next.players[myPlayerIndex].board.filter(u => u.health > 0)
     }
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
     setSelected(null)

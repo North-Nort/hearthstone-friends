@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { supabase, isSupabaseConfigured } from './supabase'
-import type { Card } from './types'
+import type { Card, CardEffect } from './types'
 import Game from './Game'
 import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
@@ -20,6 +20,7 @@ function App() {
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<Card | null>(null)
   const [form, setForm] = useState(emptyForm)
+  const [effects, setEffects] = useState<CardEffect[]>([])
   const [image, setImage] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -73,6 +74,7 @@ function App() {
       const importedName = String(raw.Title ?? raw.name ?? '').trim()
       if (!importedName) throw new Error('В файле не найдено название карты (Title).')
       setEditing(null)
+      setEffects(Array.isArray(raw.effects) ? raw.effects as CardEffect[] : [])
       setForm({
         name: importedName,
         mana: Number(raw.Cost?.Value ?? raw.mana ?? 0),
@@ -95,11 +97,12 @@ function App() {
   }
 
   function openNew() {
-    setEditing(null); setForm(emptyForm); setImage(null); setError(''); setEditorOpen(true)
+    setEditing(null); setForm(emptyForm); setEffects([]); setImage(null); setError(''); setEditorOpen(true)
   }
   function openEdit(card: Card) {
     setEditing(card)
     setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: card.card_class ?? 'Нейтральный', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
+    setEffects(Array.isArray(card.effects) ? card.effects : [])
     setImage(null); setError(''); setEditorOpen(true)
   }
 
@@ -115,7 +118,7 @@ function App() {
       if (uploadError) { setError(uploadError.message); setSaving(false); return }
       image_path = path
     }
-    const payload = { ...form, mana: Number(form.mana), attack: Number(form.attack), health: Number(form.health), tribe_school: form.tribe_school || null, card_text: form.card_text || null, image_path, updated_at: new Date().toISOString() }
+    const payload = { ...form, mana: Number(form.mana), attack: Number(form.attack), health: Number(form.health), tribe_school: form.tribe_school || null, card_text: form.card_text || null, effects, image_path, updated_at: new Date().toISOString() }
     const result = editing
       ? await supabase.from('cards').update(payload).eq('id', editing.id)
       : await supabase.from('cards').insert(payload)
@@ -189,6 +192,21 @@ function App() {
         <label>Раса / школа магии<input value={form.tribe_school} onChange={e => setForm({...form, tribe_school:e.target.value})} placeholder="Дракон, Огонь..."/></label>
       </div>
       <label>Текст карты<textarea rows={3} value={form.card_text} onChange={e => setForm({...form, card_text:e.target.value})} placeholder="Описание и свойства карты..."/></label>
+      <section className="effects-builder">
+        <div className="effects-builder-heading"><div><div className="eyebrow">ИГРОВАЯ ЛОГИКА</div><h3>Способности карты</h3></div><button type="button" className="secondary-button" onClick={() => setEffects([...effects, { trigger: 'on_damage', action: 'deal_damage', target: 'all_enemies', amount: 2 }])}>＋ Добавить эффект</button></div>
+        <p className="effects-help">Текст выше — описание для игрока. Здесь задаётся правило, которое реально выполнит игровой движок.</p>
+        {effects.length === 0 && <div className="effects-empty">У карты пока нет автоматических способностей.</div>}
+        {effects.map((effect, index) => <div className="effect-row" key={index}>
+          <div className="effect-row-title"><strong>Эффект {index + 1}</strong><button type="button" className="text-button" onClick={() => setEffects(effects.filter((_, i) => i !== index))}>Удалить</button></div>
+          <div className="form-grid two">
+            <label>Когда срабатывает<select value={effect.trigger} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, trigger: e.target.value as CardEffect['trigger'] } : item))}><option value="on_play">Когда разыграна</option><option value="on_damage">Когда получает урон</option></select></label>
+            <label>Действие<select value={effect.action} disabled><option value="deal_damage">Нанести урон</option></select></label>
+            <label>Цель<select value={effect.target} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, target: e.target.value as CardEffect['target'] } : item))}><option value="all_enemies">Всем противникам (герой и существа)</option><option value="enemy_hero">Герою противника</option></select></label>
+            <label>Количество урона<input type="number" min="1" max="30" value={effect.amount} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, amount: Math.max(1, Math.min(30, Number(e.target.value) || 1)) } : item))}/></label>
+          </div>
+          <div className="effect-summary">{effect.trigger === 'on_damage' ? 'Когда это существо получает урон' : 'Когда карта разыграна'}: наносит {effect.amount} ед. урона {effect.target === 'all_enemies' ? 'всем противникам' : 'герою противника'}.</div>
+        </div>)}
+      </section>
       {error && <div className="form-error">{error}</div>}
       <button className="primary-button full" disabled={saving} type="submit">{saving ? 'Сохраняем...' : editing ? 'Сохранить изменения' : 'Создать карту'}</button>
     </form></div>}
