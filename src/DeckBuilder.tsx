@@ -21,7 +21,7 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
     (!query || card.name.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))) &&
     (classFilter === 'Все классы' || card.card_class === classFilter)
   )
-  const classes = ['Все классы', 'Нейтральный', 'Воин', 'Маг', 'Охотник', 'Разбойник', 'Жрец', 'Шаман', 'Чернокнижник', 'Паладин', 'Друид']
+  const classes = ['Все классы', 'Самый обычный класс']
   function add(card: Card) {
     if (count >= 30 || (selected.get(card.id) || 0) >= 2) return
     onChange([...deckIds, card.id])
