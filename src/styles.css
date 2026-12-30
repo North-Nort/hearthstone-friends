@@ -70,3 +70,21 @@
 @media(max-width:600px){.arena-heading{align-items:flex-start;flex-direction:column}.room-panel{padding:26px 15px}.room-actions{flex-direction:column}.join-box{justify-content:center}.battle-layout{padding:12px}.player-strip{gap:7px;padding:8px}.player-meta strong{font-size:10px}.mana-pips{font-size:8px}.unit-card{width:96px}.battle-controls{flex-direction:column}.battle-controls button{width:100%}.arena-rules{padding:0 4px}}
 
 .toolbar-actions{display:flex;gap:10px}.secondary-button{background:#202b3d;color:#e5c17f;border:1px solid #6d5b3e;border-radius:8px;padding:0 16px;min-height:44px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}.secondary-button:hover{background:#29364b}@media(max-width:720px){.toolbar-actions{display:grid;grid-template-columns:1fr 1fr}.toolbar-actions button{padding:0 8px;font-size:11px}}
+
+
+/* Deck builder */
+.deck-progress{display:flex;align-items:center;gap:22px;padding:18px 22px;margin:24px 0;background:#171c29;border:1px solid #30384a;border-radius:14px}
+.deck-progress>div:first-child{display:grid;gap:2px;min-width:100px}.deck-progress strong{font-size:23px}.deck-progress span{font-size:10px;letter-spacing:1px;color:#929bad}
+.deck-progress-track{height:8px;flex:1;background:#30384a;border-radius:9px;overflow:hidden}.deck-progress-track i{display:block;height:100%;background:#c59b54;border-radius:9px}
+.deck-valid{color:#8ac7a0!important}.deck-invalid{color:#d7ad69!important}
+.deck-workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:20px;align-items:start}
+.deck-library,.deck-current{background:#171c29;border:1px solid #30384a;border-radius:14px;padding:16px;min-width:0}
+.deck-toolbar{display:flex;gap:10px;margin-bottom:12px}.deck-toolbar .search{flex:1;min-width:0}.deck-toolbar select{max-width:170px}
+.deck-card-list{max-height:620px;overflow:auto}.deck-card-row{display:flex;align-items:center;gap:12px;padding:9px 5px;border-bottom:1px solid #2a3140}
+.deck-card-cost{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:#3978b9;color:white;font-weight:800}
+.deck-card-copy{display:grid;gap:3px;flex:1;min-width:0}.deck-card-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.deck-card-copy small{color:#929bad;font-size:11px}
+.deck-card-count{font-size:12px;color:#aab3c3}.deck-card-row button,.deck-current li button{display:grid;place-items:center;width:30px;height:30px;border:1px solid #46536a;border-radius:8px;background:#242d3e;color:#e6d2a7;cursor:pointer}.deck-card-row button:disabled{opacity:.35;cursor:not-allowed}
+.deck-current-heading{display:flex;align-items:center;justify-content:space-between}.deck-current-heading h2{font-size:18px;margin:0}.text-button{background:none;border:0;color:#d7ad69;cursor:pointer}.text-button:disabled{opacity:.35}
+.deck-current ol{list-style:none;padding:0;margin:12px 0;max-height:590px;overflow:auto}.deck-current li{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid #2a3140;font-size:13px}.deck-current li>span:nth-child(2){flex:1}.deck-current li button{width:25px;height:25px}
+.deck-empty{padding:35px 8px;text-align:center;color:#929bad;font-size:13px}.deck-footer{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid #30384a;color:#d7ad69;font-size:12px}
+@media(max-width:760px){.deck-workspace{grid-template-columns:1fr}.deck-progress{flex-wrap:wrap;gap:12px}.deck-progress-track{order:3;flex-basis:100%}.deck-toolbar{flex-wrap:wrap}.deck-toolbar select{max-width:none;flex:1}}
