@@ -22,10 +22,8 @@ function shuffle<T,>(items: T[]) {
   }
   return result
 }
-function makeInitialState(ids: [string, string], names: [string, string], cards: Card[]): GameState {
-  const pool = cards.filter(c => c.card_type === 'Существо' || c.card_type === 'Заклинание')
-  const fallback = pool.length ? pool : cards
-  const decks = [shuffle(fallback).slice(0, 12), shuffle(fallback).slice(0, 12)]
+function makeInitialState(ids: [string, string], names: [string, string], chosenDecks: [Card[], Card[]]): GameState {
+  const decks: [Card[], Card[]] = [shuffle(chosenDecks[0]), shuffle(chosenDecks[1])]
   const makePlayer = (i: 0 | 1): PlayerState => ({
     id: ids[i], name: names[i], health: 30, mana: 1, maxMana: 1,
     hand: decks[i].splice(0, 3), board: []
