@@ -5,7 +5,7 @@ import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-r
 
 type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
 type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
-type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null }
+type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null; discover?: { playerIndex: 0 | 1; options: Card[]; sourceCardName: string } | null }
 
 function hasKeyword(card: Card, keyword: string) { return (card.keywords ?? []).includes(keyword as never) }
 function dealUnitDamage(unit: Unit, amount: number) {
@@ -53,7 +53,7 @@ function makeInitialState(ids: [string, string], names: [string, string], chosen
     hand: decks[i].splice(0, 3), board: [], heroPowerUsed: false
   })
   const players: [PlayerState, PlayerState] = [makePlayer(0), makePlayer(1)]
-  return { players, decks: [decks[0], decks[1]], turn: 0, turnNumber: 1, winner: null }
+  return { players, decks: [decks[0], decks[1]], turn: 0, turnNumber: 1, winner: null, discover: null }
 }
 function code() { return Math.random().toString(36).slice(2, 8).toUpperCase() }
 function cardImageUrl(path: string | null) { return path && supabase ? supabase.storage.from('card-art').getPublicUrl(path).data.publicUrl : '' }
@@ -129,7 +129,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
   }
 
   async function playCard(card: Card) {
-    if (!game || !mine || !isMyTurn || !room) return
+    if (!game || !mine || !isMyTurn || !room || game.discover) return
     if (card.mana > mine.mana) { setMessage('Недостаточно маны.'); return }
     const next = structuredClone(game)
     const player = next.players[myPlayerIndex]
@@ -144,13 +144,21 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - Math.max(1, card.attack || 2))
     }
     resolveCardEffects(next, myPlayerIndex, card, 'on_play')
+    const discoverEffect = (card.effects ?? []).find(effect => effect.trigger === 'on_play' && effect.action === 'discover_card')
+    if (discoverEffect) {
+      const className = card.card_class || 'Самый обычный класс'
+      const pool = shuffle(cards.filter(candidate => candidate.card_type === 'Существо' && candidate.card_class === className && candidate.id !== card.id))
+      const options = pool.slice(0, 3)
+      if (options.length) next.discover = { playerIndex: myPlayerIndex, options, sourceCardName: card.name }
+      else setMessage('Для раскопки пока нет доступных существ этого класса.')
+    }
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
     setMessage('')
     await publish(next)
   }
 
   async function attack(target: 'hero' | string, attackerId: string) {
-    if (!game || !isMyTurn) return
+    if (!game || !isMyTurn || game.discover) return
     const next = structuredClone(game)
     const attacker = next.players[myPlayerIndex].board.find(u => u.instanceId === attackerId)
     if (!attacker || !attacker.canAttack) return
@@ -179,8 +187,21 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     await publish(next)
   }
 
+  async function chooseDiscoveredCard(cardId: string) {
+    if (!game?.discover || game.discover.playerIndex !== myPlayerIndex || !isMyTurn) return
+    const next = structuredClone(game)
+    const discovery = next.discover
+    if (!discovery) return
+    const chosen = discovery.options.find(card => card.id === cardId)
+    if (!chosen) return
+    next.players[myPlayerIndex].hand.push(chosen)
+    next.discover = null
+    setMessage('')
+    await publish(next)
+  }
+
   async function useHeroPower() {
-    if (!game || !mine || !isMyTurn || !room) return
+    if (!game || !mine || !isMyTurn || !room || game.discover) return
     if (mine.heroPowerUsed) { setMessage('Сила героя уже использована в этом ходу.'); return }
     if (mine.mana < 3) { setMessage('Для силы героя нужно 3 маны.'); return }
     const next = structuredClone(game)
@@ -194,7 +215,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
   }
 
   async function endTurn() {
-    if (!game || !isMyTurn) return
+    if (!game || !isMyTurn || game.discover) return
     const next = structuredClone(game)
     const nextIndex = opponentIndex
     const p = next.players[nextIndex]
@@ -251,10 +272,21 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       {selected && <div className="attack-hint">Выбери существо соперника или нажми «Атаковать героя».</div>}
       <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
       <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} title={c.name} aria-label={`Сыграть карту: ${c.name}. Стоимость ${c.mana} маны`} className={`hand-card image-hand-card ${c.mana <= mine.mana && isMyTurn ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || c.mana > mine.mana}>{cardImageUrl(c.image_path) ? <img src={cardImageUrl(c.image_path)} alt="" /> : <span className="image-card-fallback">{c.name}</span>}</button>)}</div>
+      {game.discover && <div className="discover-overlay">
+        <section className="discover-panel">
+          <div className="eyebrow">РАСКОПКА</div>
+          <h2>{game.discover.playerIndex === myPlayerIndex ? 'Выберите существо' : 'Соперник выбирает существо'}</h2>
+          <p>{game.discover.sourceCardName}: выберите одну карту. Она добавится в вашу руку.</p>
+          <div className="discover-options">{game.discover.options.map(option => <button key={option.id} className="discover-option" disabled={game.discover?.playerIndex !== myPlayerIndex} onClick={() => chooseDiscoveredCard(option.id)}>
+            {cardImageUrl(option.image_path) ? <img src={cardImageUrl(option.image_path)} alt="" /> : <span className="image-card-fallback">{option.name}</span>}
+            <strong>{option.name}</strong><small>{option.mana} маны · {option.attack}/{option.health}</small>
+          </button>)}</div>
+        </section>
+      </div>}
       <div className="battle-controls">
-        <button className="secondary-button" disabled={!isMyTurn || mine.heroPowerUsed || mine.mana < 3 || game.winner !== null} onClick={useHeroPower}><Zap size={15}/> Сила героя · 3 маны · 2 урона</button>
-        <button className="secondary-button" disabled={!selected || !isMyTurn} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
-        <button className="primary-button" disabled={!isMyTurn || game.winner !== null} onClick={endTurn}>Завершить ход</button>
+        <button className="secondary-button" disabled={!isMyTurn || !!game.discover || mine.heroPowerUsed || mine.mana < 3 || game.winner !== null} onClick={useHeroPower}><Zap size={15}/> Сила героя · 3 маны · 2 урона</button>
+        <button className="secondary-button" disabled={!selected || !isMyTurn || !!game.discover} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
+        <button className="primary-button" disabled={!isMyTurn || !!game.discover || game.winner !== null} onClick={endTurn}>Завершить ход</button>
       </div>
       {game.winner !== null && <div className="winner-panel"><h2>{game.winner === myIndex ? 'Победа!' : 'Поражение'}</h2><p>Матч завершён.</p><button className="secondary-button" onClick={() => { setRoom(null); setGame(null) }}>Выйти из матча</button></div>}
     </section>}
