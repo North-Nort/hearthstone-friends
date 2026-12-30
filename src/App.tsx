@@ -5,10 +5,10 @@ import Game from './Game'
 import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
 
-const classes = ['Нейтральный', 'Воин', 'Маг', 'Охотник', 'Разбойник', 'Жрец', 'Шаман', 'Чернокнижник', 'Паладин', 'Друид']
+const classes = ['Самый обычный класс']
 const types = ['Существо', 'Заклинание', 'Оружие']
 const rarities = ['Обычная', 'Редкая', 'Эпическая', 'Легендарная']
-const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: 'Нейтральный', rarity: 'Обычная', card_text: '' }
+const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: 'Самый обычный класс', rarity: 'Обычная', card_text: '' }
 
 function App() {
   const [cards, setCards] = useState<Card[]>([])
@@ -66,10 +66,8 @@ function App() {
       const raw = JSON.parse(await file.text())
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('В JSON должен находиться один объект карты.')
       const typeMap: Record<string, string> = { minion: 'Существо', spell: 'Заклинание', weapon: 'Оружие' }
-      const classMap: Record<string, string> = { neutral: 'Нейтральный', warrior: 'Воин', mage: 'Маг', hunter: 'Охотник', rogue: 'Разбойник', priest: 'Жрец', shaman: 'Шаман', warlock: 'Чернокнижник', paladin: 'Паладин', druid: 'Друид' }
       const rarityMap: Record<string, string> = { common: 'Обычная', rare: 'Редкая', epic: 'Эпическая', legendary: 'Легендарная' }
       const rawType = String(raw.Type ?? raw.type ?? 'minion').toLowerCase()
-      const rawClass = String(raw.CustomClass || raw.Class || 'Neutral')
       const rawRarity = String(raw.Rarity || 'Common')
       const text = String(raw.Text ?? raw.card_text ?? '').replace(/\[\/?b\]/gi, '').replace(/\[\/?i\]/gi, '').trim()
       const importedName = String(raw.Title ?? raw.name ?? '').trim()
@@ -84,7 +82,7 @@ function App() {
         health: Number(raw.Health ?? raw.health ?? 0),
         card_type: typeMap[rawType] ?? 'Существо',
         tribe_school: String(raw.Tribe ?? raw.tribe_school ?? ''),
-        card_class: classMap[rawClass.toLowerCase()] ?? (rawClass === 'Neutral' ? 'Нейтральный' : rawClass),
+        card_class: 'Самый обычный класс',
         rarity: rarityMap[rawRarity.toLowerCase()] ?? rawRarity,
         card_text: text,
       })
@@ -103,7 +101,7 @@ function App() {
   }
   function openEdit(card: Card) {
     setEditing(card)
-    setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: card.card_class ?? 'Нейтральный', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
+    setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: 'Самый обычный класс', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
     setEffects(Array.isArray(card.effects) ? card.effects : [])
     setKeywords(Array.isArray(card.keywords) ? card.keywords : [])
     setImage(null); setError(''); setEditorOpen(true)
