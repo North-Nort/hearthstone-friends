@@ -4,7 +4,7 @@ import type { Card } from './types'
 import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-react'
 
 type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
-type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[] }
+type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null }
 
 function hasKeyword(card: Card, keyword: string) { return (card.keywords ?? []).includes(keyword as never) }
@@ -50,7 +50,7 @@ function makeInitialState(ids: [string, string], names: [string, string], chosen
   const decks: [Card[], Card[]] = [shuffle(chosenDecks[0]), shuffle(chosenDecks[1])]
   const makePlayer = (i: 0 | 1): PlayerState => ({
     id: ids[i], name: names[i], health: 30, mana: 1, maxMana: 1,
-    hand: decks[i].splice(0, 3), board: []
+    hand: decks[i].splice(0, 3), board: [], heroPowerUsed: false
   })
   const players: [PlayerState, PlayerState] = [makePlayer(0), makePlayer(1)]
   return { players, decks: [decks[0], decks[1]], turn: 0, turnNumber: 1, winner: null }
@@ -179,6 +179,20 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     await publish(next)
   }
 
+  async function useHeroPower() {
+    if (!game || !mine || !isMyTurn || !room) return
+    if (mine.heroPowerUsed) { setMessage('Сила героя уже использована в этом ходу.'); return }
+    if (mine.mana < 3) { setMessage('Для силы героя нужно 3 маны.'); return }
+    const next = structuredClone(game)
+    const player = next.players[myPlayerIndex]
+    player.mana -= 3
+    player.heroPowerUsed = true
+    next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - 2)
+    if (next.players[opponentIndex].health <= 0) next.winner = myIndex
+    setMessage('')
+    await publish(next)
+  }
+
   async function endTurn() {
     if (!game || !isMyTurn) return
     const next = structuredClone(game)
@@ -186,6 +200,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     const p = next.players[nextIndex]
     p.maxMana = Math.min(10, Math.ceil((next.turnNumber + 1) / 2))
     p.mana = p.maxMana
+    p.heroPowerUsed = false
     const drawn = next.decks[nextIndex].shift()
     if (drawn) p.hand.push(drawn)
     p.board = p.board.map(u => ({ ...u, canAttack: true, canAttackHero: true }))
@@ -237,6 +252,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
       <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} title={c.name} aria-label={`Сыграть карту: ${c.name}. Стоимость ${c.mana} маны`} className={`hand-card image-hand-card ${c.mana <= mine.mana && isMyTurn ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || c.mana > mine.mana}>{cardImageUrl(c.image_path) ? <img src={cardImageUrl(c.image_path)} alt="" /> : <span className="image-card-fallback">{c.name}</span>}</button>)}</div>
       <div className="battle-controls">
+        <button className="secondary-button" disabled={!isMyTurn || mine.heroPowerUsed || mine.mana < 3 || game.winner !== null} onClick={useHeroPower}><Zap size={15}/> Сила героя · 3 маны · 2 урона</button>
         <button className="secondary-button" disabled={!selected || !isMyTurn} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
         <button className="primary-button" disabled={!isMyTurn || game.winner !== null} onClick={endTurn}>Завершить ход</button>
       </div>
