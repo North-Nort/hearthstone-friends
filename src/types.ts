@@ -5,6 +5,8 @@ export type CardEffect = {
   amount: number
 }
 
+export type CardKeyword = 'divine_shield' | 'taunt' | 'charge'
+
 export type Card = {
   id: string
   name: string
@@ -18,6 +20,7 @@ export type Card = {
   rarity: string | null
   card_text: string | null
   effects?: CardEffect[] | null
+  keywords?: CardKeyword[] | null
   created_by: string | null
   created_at: string
   updated_at: string
