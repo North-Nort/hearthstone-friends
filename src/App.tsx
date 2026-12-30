@@ -139,7 +139,7 @@ function App() {
       <div className="account"><span className="public-label">ОБЩАЯ БИБЛИОТЕКА</span></div>
     </header>
 
-    <div className="arena-presence" style={{ display: arenaOpen ? 'block' : 'none' }}><Game cards={cards} selectedDeck={selectedDeck} onBack={() => setArenaOpen(false)} /></div>}{!arenaOpen && (decksOpen ? <DeckBuilder cards={cards} deckIds={deckIds} onChange={updateDeck} onBack={() => setDecksOpen(false)} /> : <main className="main">
+    <div className="arena-presence" style={{ display: arenaOpen ? 'block' : 'none' }}><Game cards={cards} selectedDeck={selectedDeck} onBack={() => setArenaOpen(false)} /></div>{!arenaOpen && (decksOpen ? <DeckBuilder cards={cards} deckIds={deckIds} onChange={updateDeck} onBack={() => setDecksOpen(false)} /> : <main className="main">
       <section className="hero">
         <div><div className="eyebrow"><Sparkles size={14}/> ТВОРИ СВОЮ ИГРУ</div><h1>Библиотека <span>карт</span></h1><p>Создавай собственные карты, собирай коллекцию и готовься к сражениям.</p></div>
         <div className="hero-stat"><strong>{cards.length.toString().padStart(2, '0')}</strong><span>КАРТ В КОЛЛЕКЦИИ</span></div>
