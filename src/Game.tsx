@@ -1,0 +1,214 @@
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from './supabase'
+import type { Card } from './types'
+import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-react'
+
+type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean }
+type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[] }
+type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null }
+type Room = { id: string; room_code: string; player1_id: string; player2_id: string | null; player1_name: string; player2_name: string | null; status: string; game_state: GameState | null }
+
+function playerId() {
+  const key = 'card-game-player-id'
+  let id = localStorage.getItem(key)
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem(key, id) }
+  return id
+}
+function shuffle<T,>(items: T[]) {
+  const result = [...items]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+  return result
+}
+function makeInitialState(ids: [string, string], names: [string, string], cards: Card[]): GameState {
+  const pool = cards.filter(c => c.card_type === 'Существо' || c.card_type === 'Заклинание')
+  const fallback = pool.length ? pool : cards
+  const decks = [shuffle(fallback).slice(0, 12), shuffle(fallback).slice(0, 12)]
+  const makePlayer = (i: 0 | 1): PlayerState => ({
+    id: ids[i], name: names[i], health: 30, mana: 1, maxMana: 1,
+    hand: decks[i].splice(0, 3), board: []
+  })
+  const players: [PlayerState, PlayerState] = [makePlayer(0), makePlayer(1)]
+  return { players, decks: [decks[0], decks[1]], turn: 0, turnNumber: 1, winner: null }
+}
+function code() { return Math.random().toString(36).slice(2, 8).toUpperCase() }
+
+export default function Game({ cards, onBack }: { cards: Card[]; onBack: () => void }) {
+  const [me] = useState(playerId)
+  const [room, setRoom] = useState<Room | null>(null)
+  const [game, setGame] = useState<GameState | null>(null)
+  const [roomCode, setRoomCode] = useState('')
+  const [name, setName] = useState(localStorage.getItem('card-game-player-name') || 'Игрок')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [selected, setSelected] = useState<string | null>(null)
+
+  const myIndex = room ? (room.player1_id === me ? 0 : room.player2_id === me ? 1 : -1) : -1
+  const myPlayerIndex: 0 | 1 = myIndex === 1 ? 1 : 0
+  const opponentIndex: 0 | 1 = myIndex === 0 ? 1 : 0
+  const isMyTurn = !!game && game.turn === myIndex && game.winner === null
+  const mine = game && myIndex >= 0 ? game.players[myPlayerIndex] : null
+  const opponent = game && myIndex >= 0 ? game.players[opponentIndex] : null
+
+  useEffect(() => {
+    if (!room?.id || !supabase) return
+    const channel = supabase.channel(`room-${room.id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_rooms', filter: `id=eq.${room.id}` }, payload => {
+        const updated = payload.new as Room
+        setRoom(updated)
+        if (updated.game_state) setGame(updated.game_state)
+      }).subscribe()
+    return () => { void supabase?.removeChannel(channel) }
+  }, [room?.id])
+
+  async function createRoom() {
+    if (!supabase) return
+    if (cards.length < 1) { setMessage('Сначала добавь хотя бы одну карту в библиотеку.'); return }
+    setBusy(true); setMessage('')
+    const roomCode = code()
+    localStorage.setItem('card-game-player-name', name.trim() || 'Игрок')
+    const { data, error } = await supabase.from('game_rooms').insert({
+      room_code: roomCode, player1_id: me, player2_id: null, player1_name: name.trim() || 'Игрок 1', player2_name: null, status: 'waiting', game_state: null
+    }).select('*').single()
+    if (error) setMessage(error.message)
+    else { setRoom(data as Room); setRoomCode(roomCode); setGame(null) }
+    setBusy(false)
+  }
+
+  async function joinRoom() {
+    if (!supabase) return
+    const wanted = roomCode.trim().toUpperCase()
+    if (!wanted) { setMessage('Введи код комнаты.'); return }
+    setBusy(true); setMessage('')
+    const { data: found, error: findError } = await supabase.from('game_rooms').select('*').eq('room_code', wanted).eq('status', 'waiting').maybeSingle()
+    if (findError || !found) { setMessage(findError?.message || 'Комната не найдена или матч уже начался.'); setBusy(false); return }
+    const current = found as Room
+    if (current.player1_id === me) { setMessage('Ты уже создатель этой комнаты. Открой её на другом устройстве для второго игрока.'); setRoom(current); setBusy(false); return }
+    const state = makeInitialState([current.player1_id, me], [current.player1_name || 'Игрок 1', name.trim() || 'Игрок 2'], cards)
+    const { data, error } = await supabase.from('game_rooms').update({
+      player2_id: me, player2_name: name.trim() || 'Игрок 2', status: 'playing', game_state: state
+    }).eq('id', current.id).is('player2_id', null).select('*').maybeSingle()
+    if (error || !data) setMessage(error?.message || 'В комнату уже вошёл другой игрок. Попробуй другой код.')
+    else { setRoom(data as Room); setGame(state); localStorage.setItem('card-game-player-name', name.trim() || 'Игрок 2') }
+    setBusy(false)
+  }
+
+  async function publish(next: GameState) {
+    if (!supabase || !room) return
+    setGame(next)
+    const { error } = await supabase.from('game_rooms').update({ game_state: next }).eq('id', room.id)
+    if (error) setMessage(`Не удалось сохранить ход: ${error.message}`)
+  }
+
+  async function playCard(card: Card) {
+    if (!game || !mine || !isMyTurn || !room) return
+    if (card.mana > mine.mana) { setMessage('Недостаточно маны.'); return }
+    const next = structuredClone(game)
+    const player = next.players[myPlayerIndex]
+    const index = player.hand.findIndex(c => c.id === card.id)
+    if (index < 0) return
+    player.hand.splice(index, 1)
+    player.mana -= card.mana
+    if (card.card_type === 'Существо') {
+      if (player.board.length >= 7) { setMessage('На поле может быть не больше 7 существ.'); return }
+      player.board.push({ instanceId: crypto.randomUUID(), card, health: card.health, canAttack: false })
+    } else {
+      next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - Math.max(1, card.attack || 2))
+    }
+    if (next.players[opponentIndex].health <= 0) next.winner = myIndex
+    setMessage('')
+    await publish(next)
+  }
+
+  async function attack(target: 'hero' | string, attackerId: string) {
+    if (!game || !isMyTurn) return
+    const next = structuredClone(game)
+    const attacker = next.players[myPlayerIndex].board.find(u => u.instanceId === attackerId)
+    if (!attacker || !attacker.canAttack) return
+    attacker.canAttack = false
+    if (target === 'hero') {
+      next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - attacker.card.attack)
+    } else {
+      const defender = next.players[opponentIndex].board.find(u => u.instanceId === target)
+      if (!defender) return
+      defender.health -= attacker.card.attack
+      attacker.health -= defender.card.attack
+      if (defender.health <= 0) next.players[opponentIndex].board = next.players[opponentIndex].board.filter(u => u.instanceId !== target)
+      if (attacker.health <= 0) next.players[myPlayerIndex].board = next.players[myPlayerIndex].board.filter(u => u.instanceId !== attackerId)
+    }
+    if (next.players[opponentIndex].health <= 0) next.winner = myIndex
+    setSelected(null)
+    await publish(next)
+  }
+
+  async function endTurn() {
+    if (!game || !isMyTurn) return
+    const next = structuredClone(game)
+    const nextIndex = opponentIndex
+    const p = next.players[nextIndex]
+    p.maxMana = Math.min(10, Math.ceil((next.turnNumber + 1) / 2))
+    p.mana = p.maxMana
+    const drawn = next.decks[nextIndex].shift()
+    if (drawn) p.hand.push(drawn)
+    p.board = p.board.map(u => ({ ...u, canAttack: true }))
+    next.turn = nextIndex
+    next.turnNumber += 1
+    await publish(next)
+  }
+
+  async function copyCode() {
+    try { await navigator.clipboard.writeText(room?.room_code || roomCode); setMessage('Код комнаты скопирован.') }
+    catch { setMessage(`Код комнаты: ${room?.room_code || roomCode}`) }
+  }
+
+  const roomStatus = useMemo(() => room?.status === 'waiting' ? 'Ждём второго игрока' : room?.status === 'playing' ? 'Матч идёт' : '', [room?.status])
+
+  return <main className="main arena-main">
+    <div className="arena-heading">
+      <div><div className="eyebrow"><Swords size={14}/> ОНЛАЙН-СРАЖЕНИЕ</div><h1>Арена <span>друзей</span></h1><p>Создай комнату и пригласи соперника по коду.</p></div>
+      <button className="secondary-button" onClick={onBack}><ArrowLeft size={16}/> В библиотеку</button>
+    </div>
+    {!supabase && <div className="notice warning">Supabase не настроен. Проверь переменные окружения сайта.</div>}
+    {message && <div className="notice error">{message}<button onClick={() => setMessage('')}>×</button></div>}
+
+    {!room && <section className="room-panel">
+      <div className="room-icon"><Users size={28}/></div><h2>Начнём игру?</h2><p>Один игрок создаёт комнату, второй вводит код приглашения.</p>
+      <label className="room-name">Твоё имя<input maxLength={24} value={name} onChange={e => setName(e.target.value)} placeholder="Например, Алекс"/></label>
+      <div className="room-actions"><button className="primary-button" disabled={busy || !supabase} onClick={createRoom}><PlusIcon/> Создать комнату</button><div className="join-box"><input value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase())} maxLength={6} placeholder="КОД КОМНАТЫ"/><button className="secondary-button" disabled={busy || !supabase} onClick={joinRoom}>Войти</button></div></div>
+      <small>Для теста открой сайт в двух браузерах или на двух устройствах.</small>
+    </section>}
+
+    {room && room.status === 'waiting' && <section className="room-panel waiting-panel">
+      <div className="room-icon"><Users size={28}/></div><h2>Комната создана</h2><p>Отправь другу этот код. Игра начнётся, когда он подключится.</p>
+      <button className="room-code" onClick={copyCode}>{room.room_code}<Copy size={18}/></button><div className="waiting-pulse"><span/> {roomStatus}</div>
+      <button className="secondary-button" onClick={() => { setRoom(null); setGame(null) }}>Покинуть комнату</button>
+    </section>}
+
+    {room && room.status === 'playing' && game && myIndex >= 0 && mine && opponent && <section className="battle-layout">
+      <div className="battle-topline"><span>МАТЧ · ХОД {game.turnNumber}</span><span className={isMyTurn ? 'turn-pill my-turn' : 'turn-pill'}>{isMyTurn ? 'ТВОЙ ХОД' : 'ХОД СОПЕРНИКА'}</span></div>
+      <div className="player-strip opponent-strip">
+        <div className="hero-token opponent-token"><Shield/></div><div className="player-meta"><strong>{opponent.name}</strong><span>Соперник</span></div><div className="hero-health">{opponent.health} <small>HP</small></div><div className="mana-pips">{opponent.mana}/{opponent.maxMana} МАНЫ</div>
+      </div>
+      <div className="board-row opponent-board">{opponent.board.length ? opponent.board.map(u => <button key={u.instanceId} className="unit-card enemy-unit" onClick={() => selected && attack(u.instanceId, selected)}><span className="unit-cost">{u.card.mana}</span><b>{u.card.name}</b><span className="unit-stats">{u.card.attack} ⚔ · {u.health} ♥</span>{selected && <small>Выбрать целью</small>}</button>) : <div className="empty-board">Поле соперника пусто</div>}</div>
+      <div className="battle-divider"><span>ПОЛЕ БОЯ</span></div>
+      <div className="board-row my-board">{mine.board.length ? mine.board.map(u => <button key={u.instanceId} className={`unit-card ${u.canAttack && isMyTurn ? 'ready-unit' : ''} ${selected === u.instanceId ? 'selected-unit' : ''}`} onClick={() => u.canAttack && isMyTurn ? setSelected(selected === u.instanceId ? null : u.instanceId) : undefined}><span className="unit-cost">{u.card.mana}</span><b>{u.card.name}</b><span className="unit-stats">{u.card.attack} ⚔ · {u.health} ♥</span><small>{u.canAttack ? 'Готов к атаке' : 'Ожидание'}</small></button>) : <div className="empty-board">Твои существа появятся здесь</div>}</div>
+      <div className="player-strip my-strip">
+        <div className="hero-token"><Shield/></div><div className="player-meta"><strong>{mine.name} (ты)</strong><span>Игрок</span></div><div className="hero-health">{mine.health} <small>HP</small></div><div className="mana-pips"><Zap size={14}/>{mine.mana}/{mine.maxMana} МАНЫ</div>
+      </div>
+      {selected && <div className="attack-hint">Выбери существо соперника или нажми «Атаковать героя».</div>}
+      <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
+      <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} className={`hand-card ${c.mana <= mine.mana && isMyTurn ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || c.mana > mine.mana}><span className="hand-mana">{c.mana}</span><b>{c.name}</b><small>{c.card_text || c.card_type}</small><span className="hand-stats">{c.attack} ⚔ · {c.health} ♥</span></button>)}</div>
+      <div className="battle-controls">
+        <button className="secondary-button" disabled={!selected || !isMyTurn} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
+        <button className="primary-button" disabled={!isMyTurn || game.winner !== null} onClick={endTurn}>Завершить ход</button>
+      </div>
+      {game.winner !== null && <div className="winner-panel"><h2>{game.winner === myIndex ? 'Победа!' : 'Поражение'}</h2><p>Матч завершён.</p><button className="secondary-button" onClick={() => { setRoom(null); setGame(null) }}>Выйти из матча</button></div>}
+    </section>}
+    {room && room.status === 'playing' && !game && <div className="room-panel"><RefreshCw className="spin"/><h2>Подключаем матч…</h2><p>Получаем состояние игры.</p></div>}
+    <div className="arena-rules"><b>Правила первого прототипа</b><span>30 здоровья · мана растёт каждый ход · до 7 существ на поле · существа могут атаковать со следующего хода.</span></div>
+  </main>
+}
+
+function PlusIcon() { return <span aria-hidden="true">＋</span> }
