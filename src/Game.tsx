@@ -68,7 +68,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     const roomCode = code()
     localStorage.setItem('card-game-player-name', name.trim() || 'Игрок')
     const { data, error } = await supabase.from('game_rooms').insert({
-      room_code: roomCode, player1_id: me, player2_id: null, player1_name: name.trim() || 'Игрок 1', player2_name: null, player1_deck: selectedDeck.map(c => c.id), player2_deck: null, status: 'waiting', game_state: null
+      room_code: roomCode, player1_id: me, player2_id: null, player1_name: name.trim() || 'Игрок 1', player2_name: null, player1_deck: selectedDeck.map(c => c.id), player2_deck: [], status: 'waiting', game_state: null
     }).select('*').single()
     if (error) setMessage(error.message)
     else { setRoom(data as Room); setRoomCode(roomCode); setGame(null) }
