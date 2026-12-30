@@ -88,3 +88,19 @@
 .deck-current ol{list-style:none;padding:0;margin:12px 0;max-height:590px;overflow:auto}.deck-current li{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid #2a3140;font-size:13px}.deck-current li>span:nth-child(2){flex:1}.deck-current li button{width:25px;height:25px}
 .deck-empty{padding:35px 8px;text-align:center;color:#929bad;font-size:13px}.deck-footer{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid #30384a;color:#d7ad69;font-size:12px}
 @media(max-width:760px){.deck-workspace{grid-template-columns:1fr}.deck-progress{flex-wrap:wrap;gap:12px}.deck-progress-track{order:3;flex-basis:100%}.deck-toolbar{flex-wrap:wrap}.deck-toolbar select{max-width:none;flex:1}}
+
+/* Image-first card presentation */
+.deck-card-row{min-height:74px}
+.deck-card-thumb{width:54px;height:72px;flex:none;object-fit:cover;object-position:center;border-radius:6px;border:1px solid #6c7890;background:#202b3d}
+.deck-card-thumb-empty{display:grid;place-items:center;color:#d9b36f;font-size:20px}
+.deck-card-count{margin-left:auto}
+.deck-current li{min-height:58px;justify-content:flex-end}
+.deck-current-thumb{width:40px;height:54px;object-fit:cover;object-position:center;border-radius:5px;border:1px solid #59677b}
+.image-unit-card{width:112px;height:148px;min-height:148px;padding:0;overflow:hidden;border-radius:10px;display:block;background:#172131}
+.image-unit-card>img{display:block;width:100%;height:100%;object-fit:cover}
+.image-unit-card .unit-health-overlay{position:absolute;right:4px;bottom:4px;padding:3px 6px;border-radius:12px;background:#111d;color:#fff;font-size:11px;font-weight:800}
+.image-unit-card .target-hint{position:absolute;left:2px;right:2px;bottom:24px;padding:3px;background:#111d;color:#ffe1a0;font-size:8px}
+.image-card-fallback{display:grid;place-items:center;width:100%;height:100%;padding:8px;text-align:center;color:#f2dfb7;font-weight:800;font-size:11px}
+.image-hand-card{flex:0 0 116px;height:160px;min-height:160px;padding:0;overflow:hidden;display:block;border-radius:10px;background:#172131}
+.image-hand-card>img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:600px){.image-unit-card{width:96px;height:128px;min-height:128px}}
