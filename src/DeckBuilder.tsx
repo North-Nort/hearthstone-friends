@@ -47,18 +47,19 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
     <div className="deck-workspace">
       <section className="deck-library">
         <div className="deck-toolbar"><div className="search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Поиск карт..."/></div><select value={classFilter} onChange={e => setClassFilter(e.target.value)}>{classes.map(c => <option key={c}>{c}</option>)}</select></div>
-        <div className="deck-card-list">
-          {filtered.map(card => <article className="deck-card-row" key={card.id} title={card.name}>
-            {card.image_path && imageUrl(card.image_path) ? <img className="deck-card-thumb" src={imageUrl(card.image_path)} alt={card.name}/> : <div className="deck-card-thumb deck-card-thumb-empty" aria-label={card.name}>✦</div>}
-            <span className="deck-card-count">{selected.get(card.id) || 0}/2</span>
-            <button aria-label={`Добавить ${card.name}`} disabled={count >= 30 || (selected.get(card.id) || 0) >= 2} onClick={() => add(card)}><Plus size={16}/></button>
+        <div className="deck-card-list deck-gallery">
+          {filtered.map(card => <article className={`deck-pick-card ${(selected.get(card.id) || 0) > 0 ? 'is-selected' : ''}`} key={card.id} title={card.name}>
+            <div className="deck-pick-art">{card.image_path && imageUrl(card.image_path) ? <img src={imageUrl(card.image_path)} alt={card.name}/> : <div className="deck-pick-empty">✦<span>Нет иллюстрации</span></div>}
+              <span className="deck-pick-count">{selected.get(card.id) || 0}/2</span>
+              <button aria-label={`Добавить ${card.name}`} disabled={count >= 30 || (selected.get(card.id) || 0) >= 2} onClick={() => add(card)}><Plus size={18}/></button>
+            </div><div className="deck-pick-name">{card.name}</div>
           </article>)}
           {!filtered.length && <div className="empty-state">Карты не найдены.</div>}
         </div>
       </section>
       <aside className="deck-current">
         <div className="deck-current-heading"><h2>Твоя колода</h2><button className="text-button" onClick={clear} disabled={!count}>Очистить</button></div>
-        {deckIds.length ? <ol>{deckIds.map((id, i) => {
+        {deckIds.length ? <ol className="deck-selected-grid">{deckIds.map((id, i) => {
           const card = cards.find(c => c.id === id)
           return <li key={`${id}-${i}`} title={card?.name || 'Карта удалена'}>{card?.image_path && imageUrl(card.image_path) ? <img className="deck-current-thumb" src={imageUrl(card.image_path)} alt={card.name}/> : <span className="deck-current-thumb deck-card-thumb-empty" aria-hidden="true">✦</span>}<button aria-label={`Убрать ${card?.name || 'карту'}`} onClick={() => remove(id)}><Minus size={14}/></button></li>
         })}</ol> : <div className="deck-empty">Добавляй карты из библиотеки слева.</div>}
