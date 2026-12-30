@@ -84,7 +84,10 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (findError || !found) { setMessage(findError?.message || 'Комната не найдена или матч уже начался.'); setBusy(false); return }
     const current = found as Room
     if (current.player1_id === me) { setMessage('Ты уже создатель этой комнаты. Открой её на другом устройстве для второго игрока.'); setRoom(current); setBusy(false); return }
-    if (selectedDeck.length !== 30) { setMessage('Перед входом в комнату собери колоду ровно из 30 карт во вкладке «Колоды».'); setBusy(false); return }\n    const firstDeck = (current.player1_deck || []).map(id => cards.find(c => c.id === id)).filter((c): c is Card => !!c)\n    if (firstDeck.length !== 30) { setMessage('Колода создателя комнаты неполная или содержит удалённые карты. Попроси его пересоздать комнату.'); setBusy(false); return }\n    const state = makeInitialState([current.player1_id, me], [current.player1_name || 'Игрок 1', name.trim() || 'Игрок 2'], [firstDeck, selectedDeck])
+    if (selectedDeck.length !== 30) { setMessage('Перед входом в комнату собери колоду ровно из 30 карт во вкладке «Колоды».'); setBusy(false); return }
+    const firstDeck = (current.player1_deck || []).map(id => cards.find(c => c.id === id)).filter((c): c is Card => !!c)
+    if (firstDeck.length !== 30) { setMessage('Колода создателя комнаты неполная или содержит удалённые карты. Попроси его пересоздать комнату.'); setBusy(false); return }
+    const state = makeInitialState([current.player1_id, me], [current.player1_name || 'Игрок 1', name.trim() || 'Игрок 2'], [firstDeck, selectedDeck])
     const { data, error } = await supabase.from('game_rooms').update({
       player2_id: me, player2_name: name.trim() || 'Игрок 2', player2_deck: selectedDeck.map(c => c.id), status: 'playing', game_state: state
     }).eq('id', current.id).is('player2_id', null).select('*').maybeSingle()
