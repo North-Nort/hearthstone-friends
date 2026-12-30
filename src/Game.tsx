@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import type { Card } from './types'
 import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-react'
 
-type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean; divineShield: boolean }
+type Unit = { instanceId: string; card: Card; health: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
 type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[] }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null }
 
@@ -139,7 +139,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     player.mana -= card.mana
     if (card.card_type === 'Существо') {
       if (player.board.length >= 7) { setMessage('На поле может быть не больше 7 существ.'); return }
-      player.board.push({ instanceId: crypto.randomUUID(), card, health: card.health, canAttack: hasKeyword(card, 'charge'), divineShield: hasKeyword(card, 'divine_shield') })
+      player.board.push({ instanceId: crypto.randomUUID(), card, health: card.health, canAttack: hasKeyword(card, 'charge'), canAttackHero: false, divineShield: hasKeyword(card, 'divine_shield') })
     } else {
       next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - Math.max(1, card.attack || 2))
     }
@@ -160,7 +160,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       setMessage('Сначала нужно атаковать существо с Провокацией.')
       return
     }
-    if (target === 'hero' && hasKeyword(attacker.card, 'charge') && !attacker.canAttack) return
+    if (target === 'hero' && !attacker.canAttackHero) { setMessage('Это существо пока может атаковать только других существ.'); return }
     attacker.canAttack = false
     if (target === 'hero') {
       next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - attacker.card.attack)
@@ -188,7 +188,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     p.mana = p.maxMana
     const drawn = next.decks[nextIndex].shift()
     if (drawn) p.hand.push(drawn)
-    p.board = p.board.map(u => ({ ...u, canAttack: true }))
+    p.board = p.board.map(u => ({ ...u, canAttack: true, canAttackHero: true }))
     next.turn = nextIndex
     next.turnNumber += 1
     await publish(next)
