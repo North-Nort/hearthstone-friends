@@ -326,3 +326,17 @@ body{
 .unit-keywords{position:absolute;left:4px;right:4px;bottom:30px;padding:4px 5px;border-radius:6px;background:#101722eF;color:#f5d994;font-size:10px;line-height:1.35;pointer-events:none}
 .image-unit-card{position:relative}
 @media(max-width:700px){.keyword-options{grid-template-columns:1fr}}
+
+/* Discover card choice */
+.discover-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#070d18d9;backdrop-filter:blur(7px)}
+.discover-panel{width:min(920px,100%);padding:26px;border:1px solid #d6b36d;border-radius:18px;background:linear-gradient(145deg,#293950,#151f2f);box-shadow:0 24px 80px #000b;text-align:center}
+.discover-panel h2{margin:8px 0;color:#f5dfb1;font:26px 'Russo One'}
+.discover-panel p{color:#c5cfdd;margin:8px 0 20px}
+.discover-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.discover-option{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px solid #63748d;border-radius:12px;background:#ffffff0b;color:#f7ecd5;cursor:pointer}
+.discover-option:hover:not(:disabled){border-color:#f0cb7b;transform:translateY(-3px)}
+.discover-option:disabled{cursor:default;opacity:.85}
+.discover-option img{width:100%;max-height:340px;aspect-ratio:.72;object-fit:contain}
+.discover-option strong{font-size:15px}
+.discover-option small{color:#d7bd88}
+@media(max-width:620px){.discover-panel{padding:14px}.discover-options{gap:7px}.discover-option{padding:6px}.discover-option strong{font-size:11px}.discover-option small{font-size:9px}.discover-option img{max-height:220px}}
