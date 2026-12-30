@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Card } from './types'
+import { supabase } from './supabase'
 import { ArrowLeft, Plus, Minus, Search, CheckCircle2 } from 'lucide-react'
 
 export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
@@ -31,6 +32,7 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
     onChange(deckIds.filter((_, i) => i !== index))
   }
   function clear() { onChange([]) }
+  function imageUrl(path: string | null) { return path && supabase ? supabase.storage.from('card-art').getPublicUrl(path).data.publicUrl : '' }
 
   return <main className="main deck-builder">
     <div className="arena-heading">
@@ -46,8 +48,8 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
       <section className="deck-library">
         <div className="deck-toolbar"><div className="search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Поиск карт..."/></div><select value={classFilter} onChange={e => setClassFilter(e.target.value)}>{classes.map(c => <option key={c}>{c}</option>)}</select></div>
         <div className="deck-card-list">
-          {filtered.map(card => <article className="deck-card-row" key={card.id}>
-            <span className="deck-card-cost">{card.mana}</span><div className="deck-card-copy"><b>{card.name}</b><small>{card.card_class || 'Нейтральный'} · {card.card_type}</small></div>
+          {filtered.map(card => <article className="deck-card-row" key={card.id} title={card.name}>
+            {card.image_path && imageUrl(card.image_path) ? <img className="deck-card-thumb" src={imageUrl(card.image_path)} alt={card.name}/> : <div className="deck-card-thumb deck-card-thumb-empty" aria-label={card.name}>✦</div>}
             <span className="deck-card-count">{selected.get(card.id) || 0}/2</span>
             <button aria-label={`Добавить ${card.name}`} disabled={count >= 30 || (selected.get(card.id) || 0) >= 2} onClick={() => add(card)}><Plus size={16}/></button>
           </article>)}
@@ -58,7 +60,7 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
         <div className="deck-current-heading"><h2>Твоя колода</h2><button className="text-button" onClick={clear} disabled={!count}>Очистить</button></div>
         {deckIds.length ? <ol>{deckIds.map((id, i) => {
           const card = cards.find(c => c.id === id)
-          return <li key={`${id}-${i}`}><span className="deck-card-cost">{card?.mana ?? '?'}</span><span>{card?.name || 'Карта удалена'}</span><button aria-label="Убрать карту" onClick={() => remove(id)}><Minus size={14}/></button></li>
+          return <li key={`${id}-${i}`} title={card?.name || 'Карта удалена'}>{card?.image_path && imageUrl(card.image_path) ? <img className="deck-current-thumb" src={imageUrl(card.image_path)} alt={card.name}/> : <span className="deck-current-thumb deck-card-thumb-empty" aria-hidden="true">✦</span>}<button aria-label={`Убрать ${card?.name || 'карту'}`} onClick={() => remove(id)}><Minus size={14}/></button></li>
         })}</ol> : <div className="deck-empty">Добавляй карты из библиотеки слева.</div>}
         <div className="deck-footer">{count === 30 ? <><CheckCircle2 size={17}/> Колода готова к матчу</> : 'Для игры нужно ровно 30 карт'}</div>
       </aside>
