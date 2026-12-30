@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { supabase, isSupabaseConfigured } from './supabase'
 import type { Card } from './types'
 import Game from './Game'
+import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
 
 const classes = ['Нейтральный', 'Воин', 'Маг', 'Охотник', 'Разбойник', 'Жрец', 'Шаман', 'Чернокнижник', 'Паладин', 'Друид']
@@ -23,6 +24,10 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [arenaOpen, setArenaOpen] = useState(false)
+  const [decksOpen, setDecksOpen] = useState(false)
+  const [deckIds, setDeckIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('player-deck-ids') || '[]') } catch { return [] } })
+  const selectedDeck = useMemo(() => deckIds.map(id => cards.find(card => card.id === id)).filter((card): card is Card => !!card), [cards, deckIds])
+  function updateDeck(ids: string[]) { setDeckIds(ids); localStorage.setItem('player-deck-ids', JSON.stringify(ids)) }
   const importInput = useRef<HTMLInputElement>(null)
 
   async function loadCards() {
@@ -130,11 +135,11 @@ function App() {
   return <div className="app-shell">
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark"><Swords size={21}/></span><span>КАРТОТЕКА<small>МАСТЕРСКАЯ КАРТ</small></span></a>
-      <nav><a className={!arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(false)}><BookOpen size={16}/> Библиотека</a><a className="muted-nav">Колоды <em>скоро</em></a><a className={arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(true)}><Swords size={16}/> Арена</a></nav>
+      <nav><a className={!arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(false)}><BookOpen size={16}/> Библиотека</a><a className={decksOpen ? "nav-active" : ""} onClick={() => { setArenaOpen(false); setDecksOpen(true) }}><BookOpen size={16}/> Колоды</a><a className={arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(true)}><Swords size={16}/> Арена</a></nav>
       <div className="account"><span className="public-label">ОБЩАЯ БИБЛИОТЕКА</span></div>
     </header>
 
-    {arenaOpen ? <Game cards={cards} onBack={() => setArenaOpen(false)} /> : <main className="main">
+    {arenaOpen ? <Game cards={cards} selectedDeck={selectedDeck} onBack={() => setArenaOpen(false)} /> : decksOpen ? <DeckBuilder cards={cards} deckIds={deckIds} onChange={updateDeck} onBack={() => setDecksOpen(false)} /> : <main className="main">
       <section className="hero">
         <div><div className="eyebrow"><Sparkles size={14}/> ТВОРИ СВОЮ ИГРУ</div><h1>Библиотека <span>карт</span></h1><p>Создавай собственные карты, собирай коллекцию и готовься к сражениям.</p></div>
         <div className="hero-stat"><strong>{cards.length.toString().padStart(2, '0')}</strong><span>КАРТ В КОЛЛЕКЦИИ</span></div>
