@@ -133,10 +133,10 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (card.card_type === 'Существо') {
       if (player.board.length >= 7) { setMessage('На поле может быть не больше 7 существ.'); return }
       player.board.push({ instanceId: crypto.randomUUID(), card, health: card.health, canAttack: false })
-      resolveCardEffects(next, myPlayerIndex, card, 'on_play')
     } else {
       next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - Math.max(1, card.attack || 2))
     }
+    resolveCardEffects(next, myPlayerIndex, card, 'on_play')
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
     setMessage('')
     await publish(next)
