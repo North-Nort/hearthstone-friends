@@ -10,6 +10,7 @@ export const EFFECT_TRIGGERS = [
 export const EFFECT_TYPES = [
   { id: 'damage', label: 'Наносит урон' },
   { id: 'draw', label: 'Взятие карты' },
+  { id: 'armor', label: 'Получение брони' },
 ];
 
 export const DAMAGE_TARGETS = [
