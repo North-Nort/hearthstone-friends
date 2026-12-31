@@ -204,6 +204,33 @@ async function uploadImage(file,folder){
  if(error)throw error;
  return supabase.storage.from('card-assets').getPublicUrl(path).data.publicUrl;
 }
+function hearthcardsClass(value){
+ const key=String(value||'Neutral').trim().toLowerCase();
+ const map={'neutral':'Нейтральный','warrior':'Воин','death knight':'Рыцарь смерти','demon hunter':'Охотник на демонов','druid':'Друид','hunter':'Охотник','mage':'Маг','paladin':'Паладин','priest':'Жрец','rogue':'Разбойник','shaman':'Шаман','warlock':'Чернокнижник','рыцарь смерти':'Рыцарь смерти','охотник на демонов':'Охотник на демонов','друид':'Друид','охотник':'Охотник','маг':'Маг','паладин':'Паладин','жрец':'Жрец','разбойник':'Разбойник','шаман':'Шаман','чернокнижник':'Чернокнижник','воин':'Воин','нейтральный':'Нейтральный'};
+ return map[key]||String(value||'Нейтральный');
+}
+function hearthcardsType(value){
+ const key=String(value||'minion').toLowerCase();
+ return ({minion:'Миньон',spell:'Заклинание',weapon:'Оружие',hero:'Герой',location:'Место',place:'Место'})[key]||'Другое';
+}
+function importHearthcardsJson(raw,form){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Файл должен содержать экспорт одной карты Hearthcards в формате JSON.');
+ const name=String(raw.Title||raw.Name||'').trim();
+ if(!name)throw new Error('В JSON не найдено название карты (Title).');
+ const getNumber=value=>{if(value===null||value===undefined||String(value).trim()==='')return '';const n=Number(value);return Number.isFinite(n)?String(n):''};
+ const values={
+  name,cost:getNumber(raw.Cost?.Value??raw.Cost),attack:getNumber(raw.Attack),health:getNumber(raw.Health),
+  card_type:hearthcardsType(raw.Type),card_class:hearthcardsClass(raw.Class),
+  school_race:String(raw.Tribe||raw.School||'').trim(),description:String(raw.Text||raw.Description||'').trim()
+ };
+ Object.entries(values).forEach(([key,value])=>{const field=form.elements.namedItem(key);if(field)field.value=value});
+ const classSelect=form.elements.namedItem('card_class');
+ if(classSelect&&!Array.from(classSelect.options).some(option=>option.value===values.card_class)){
+  const option=document.createElement('option');option.value=values.card_class;option.textContent=values.card_class;classSelect.append(option);
+ }
+ // Embedded Art.File is deliberately ignored: the user uploads the chosen art separately.
+ return values;
+}
 function cardEffectConfig(card){return normalizeCardEffects(card)}
 function effectGroupMarkup(group,index){
  const triggerOptions='<option value="">Выбери триггер</option>'+EFFECT_TRIGGERS.map(item=>'<option value="'+item.id+'" '+(group.trigger===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
@@ -219,13 +246,21 @@ function effectActionMarkup(action={},index=0){
 function openCard(card=null){
  editingId=card?.id??null;const effectGroups=cardEffectConfig(card);
  modal(`<form class="modal" id="card-form"><div class="modal-head"><div><div class="eyebrow">${card?'РЕДАКТИРОВАНИЕ':'НОВАЯ ЗАПИСЬ'}</div><h2>${card?'Изменить карту':'Добавить карту'}</h2></div><button type="button" class="close" id="close-modal">×</button></div>
+ ${card?'':'<label class="field full hearthcards-import">Импорт из Hearthcards (JSON)<input name="hearthcards_json" type="file" accept=".json,application/json"><span class="file-hint">Заполнит название, стоимость, характеристики, класс, расу и текст. Встроенный арт не импортируется — загрузи изображение ниже.</span></label>'}
  <label class="field full">Название карты<input name="name" required maxlength="90" placeholder="Например, Огненный шар" value="${esc(card?.name||'')}"></label>
  ${fileField(card?'Заменить иллюстрацию (необязательно)':'Иллюстрация карты','art',card?.art_url)}
  <div class="form-grid"><label class="field">Стоимость<input name="cost" type="number" min="0" max="99" value="${esc(card?.cost??0)}"></label><label class="field">Атака<input name="attack" type="number" min="0" max="999" placeholder="—" value="${esc(card?.attack??'')}"></label><label class="field">Здоровье<input name="health" type="number" min="0" max="999" placeholder="—" value="${esc(card?.health??'')}"></label><label class="field">Тип карты<select name="card_type">${['Миньон','Заклинание','Оружие','Герой','Место','Другое'].map(x=>'<option '+(card?.card_type===x?'selected':'')+'>'+x+'</option>').join('')}</select></label><label class="field">Класс<select name="card_class">${classes.map(x=>{const n=className(x);return '<option '+((card?.card_class||'Нейтральный')===n?'selected':'')+'>'+esc(n)+'</option>'}).join('')}</select></label><label class="field">Раса / школа заклинаний<input name="school_race" placeholder="Дракон / Огонь" value="${esc(card?.school_race||'')}"></label></div>
+ <label class="field full">Текст карты<textarea name="description" rows="3" placeholder="Текст с карты">${esc(card?.description||'')}</textarea></label>
  <section class="effect-editor" id="minion-effect-editor"><div class="effect-editor-head"><div><b>Конструктор эффектов</b><small>Сначала выбирается триггер, затем одно или несколько действий</small></div><span>МИНЬОНЫ</span></div><div id="effect-groups">${effectGroups.map(effectGroupMarkup).join('')}</div><button type="button" class="effect-add-trigger" id="add-effect-trigger">+ Добавить триггер</button><p class="effect-editor-note">Сейчас доступно действие «Наносит урон». Триггеры и действия — независимые каталоги; новые типы действий можно будет добавлять отдельно.</p></section>
  <div class="modal-actions"><button type="button" class="secondary-btn" id="cancel">Отмена</button><button class="primary-btn" type="submit">${card?'Сохранить изменения':'Добавить карту'}</button></div></form>`);
  $('#cancel').onclick=closeModal;$('#card-form').onsubmit=saveCard;
  const form=$('#card-form'),type=form.querySelector('[name="card_type"]'),editor=form.querySelector('#minion-effect-editor'),list=form.querySelector('#effect-groups');
+ const importInput=form.querySelector('[name="hearthcards_json"]');
+ importInput?.addEventListener('change',async event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  try{const raw=JSON.parse(await file.text());const imported=importHearthcardsJson(raw,form);notify('Данные карты «'+imported.name+'» импортированы. Загрузи арт и настрой эффекты.');toggle()}
+  catch(error){notify('Не удалось импортировать JSON: '+error.message);event.target.value=''}
+ });
  const renderGroups=()=>{list.innerHTML=effectGroups.map(effectGroupMarkup).join('')};
  $('#add-effect-trigger').onclick=()=>{effectGroups.push({trigger:'',effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});renderGroups()};
  list.addEventListener('click',event=>{
@@ -240,7 +275,7 @@ function openCard(card=null){
 async function saveCard(e){
  e.preventDefault();const form=e.target,f=new FormData(form),submit=form.querySelector('[type=submit]');submit.disabled=true;submit.textContent='Сохраняю…';
  try{
-  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),effect:f.get('card_type')==='Миньон'?Array.from(form.querySelectorAll('.effect-trigger-group')).map(group=>({trigger:group.querySelector('[data-effect-trigger]').value,effects:Array.from(group.querySelectorAll('.effect-action')).map(action=>({type:action.querySelector('[data-effect-type]').value,scaling:action.querySelector('[data-effect-scaling]').value,amount:Math.max(0,Number(action.querySelector('[data-effect-amount]').value)||0),target:action.querySelector('[data-effect-target]').value}))})).filter(group=>group.trigger&&group.effects.length):null};
+  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),effect:f.get('card_type')==='Миньон'?Array.from(form.querySelectorAll('.effect-trigger-group')).map(group=>({trigger:group.querySelector('[data-effect-trigger]').value,effects:Array.from(group.querySelectorAll('.effect-action')).map(action=>({type:action.querySelector('[data-effect-type]').value,scaling:action.querySelector('[data-effect-scaling]').value,amount:Math.max(0,Number(action.querySelector('[data-effect-amount]').value)||0),target:action.querySelector('[data-effect-target]').value}))})).filter(group=>group.trigger&&group.effects.length):null};
   if(!data.name)throw new Error('Укажи название карты.');
   const art=await uploadImage(f.get('art'),'cards');
   const existingCard=editingId?cards.find(c=>String(c.id)===String(editingId)):null;
