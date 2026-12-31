@@ -5,8 +5,8 @@ import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-r
 
 type Unit = { instanceId: string; card: Card; attack: number; health: number; canAttack: boolean; canAttackHero: boolean }
 type ClassAssets = { id: string; class_name: string; portrait_path: string | null; hero_power_path: string | null; hero_power_name: string | null; hero_power_text: string | null }
-type PlayerState = { id: string; name: string; health: number; armor?: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
-type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null; discover?: { playerIndex: 0 | 1; options: Card[]; sourceCardName: string } | null; targeting?: { ownerIndex: 0 | 1; effect: NonNullable<Card['effects']>[number]; sourceCardName: string; phase?: 'transform_target' | 'transform_copy'; transformTargetId?: string } | null }
+type PlayerState = { id: string; name: string; health: number; armor?: number; mana: number; maxMana: number; hand: Card[]; board: Unit[] }
+type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null }
 
 function dealHeroDamage(player: PlayerState, amount: number) {
   player.health = Math.max(0, player.health - Math.max(0, amount))
@@ -174,21 +174,6 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     }
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
     setSelected(null)
-    refreshAuras(next)
-    await publish(next)
-  }
-
-undefined
-    if (!game || !mine || !isMyTurn || !room || game.discover || game.targeting) return
-    if (mine.heroPowerUsed) { setMessage('Сила героя уже использована в этом ходу.'); return }
-    if (mine.mana < 3) { setMessage('Для силы героя нужно 3 маны.'); return }
-    const next = structuredClone(game)
-    const player = next.players[myPlayerIndex]
-    player.mana -= 3
-    player.heroPowerUsed = true
-    dealHeroDamage(next.players[opponentIndex], 2)
-    if (next.players[opponentIndex].health <= 0) next.winner = myIndex
-    setMessage('')
     await publish(next)
   }
 
