@@ -758,3 +758,6 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 
 .arena-minion.minion-forged{outline:2px solid #e8b94f;outline-offset:3px;box-shadow:0 0 12px rgba(232,185,79,.7)}
 .minion-keyword-forged{position:absolute!important;z-index:7;display:grid!important;place-items:center;width:21px!important;height:21px;top:-8px;right:18px;border-radius:50%;font-size:13px!important;line-height:1;color:#fff0c2;background:#79511d;border:1px solid #ffdf8b;box-shadow:0 0 9px rgba(238,184,69,.9)}
+
+.arena-forge-toast{position:absolute;z-index:30;top:38px;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid #f3cd7c;border-radius:9px;background:linear-gradient(135deg,#473016,#9a6827);color:#fff1cb;font:800 12px 'DM Sans',sans-serif;letter-spacing:.4px;white-space:nowrap;text-shadow:0 1px 3px #241405;box-shadow:0 4px 18px #0009;animation:arena-forge-toast .45s ease-out}
+@keyframes arena-forge-toast{0%{opacity:0;transform:translate(-50%,-12px) scale(.92)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
