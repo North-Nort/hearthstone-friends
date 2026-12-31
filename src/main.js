@@ -161,8 +161,11 @@ function dealArenaDamage(target,damage,depth=0,context={remaining:100}){
  context.remaining--;
  const source=context.sourceMinion?.name,triggerLabel=context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+source+'»: ':context.sourceTrigger==='battlecry'?'Боевой клич «'+source+'»: ':'';
  if(target.kind==='hero'){
-  target.player.heroHealth=(Number(target.player.heroHealth)||0)-damage;
-  recordArenaEvent(triggerLabel+target.player.name+' получает '+damage+' урона. Здоровье героя: '+Math.max(0,target.playerHealth)+'.');
+  const armor=Math.max(0,Number(target.player.heroArmor)||0),absorbed=Math.min(armor,damage),healthDamage=damage-absorbed;
+  target.player.heroArmor=armor-absorbed;
+  target.player.heroHealth=(Number(target.player.heroHealth)||0)-healthDamage;
+  const details=absorbed?' ('+absorbed+' поглощено бронёй)':'';
+  recordArenaEvent(triggerLabel+target.player.name+' получает '+damage+' урона'+details+'. Здоровье героя: '+Math.max(0,target.player.heroHealth)+'. Броня: '+target.player.heroArmor+'.');
   finishArenaAfterDamage();return;
  }
  const owner=target.player,minion=target.minion;
