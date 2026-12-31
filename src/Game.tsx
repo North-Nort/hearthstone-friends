@@ -4,7 +4,7 @@ import type { Card } from './types'
 import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-react'
 
 type Unit = { instanceId: string; card: Card; attack: number; health: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
-type ClassAssets = { portrait_path: string | null; hero_power_path: string | null; hero_power_name: string | null; hero_power_text: string | null }
+type ClassAssets = { id: string; class_name: string; portrait_path: string | null; hero_power_path: string | null; hero_power_name: string | null; hero_power_text: string | null }
 type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null; discover?: { playerIndex: 0 | 1; options: Card[]; sourceCardName: string } | null; targeting?: { ownerIndex: 0 | 1; effect: NonNullable<Card['effects']>[number]; sourceCardName: string } | null }
 
@@ -78,13 +78,13 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
-  const [classAssets, setClassAssets] = useState<ClassAssets | null>(null)
+  const [classAssets, setClassAssets] = useState<ClassAssets[]>([])
 
   useEffect(() => {
     if (!supabase) return
     let active = true
-    supabase.from('class_assets').select('portrait_path,hero_power_path,hero_power_name,hero_power_text').eq('id', 'default').maybeSingle()
-      .then(({ data }) => { if (active && data) setClassAssets(data as ClassAssets) })
+    supabase.from('class_assets').select('id,class_name,portrait_path,hero_power_path,hero_power_name,hero_power_text')
+      .then(({ data }) => { if (active && data) setClassAssets(data as ClassAssets[]) })
     return () => { active = false }
   }, [])
 
@@ -94,6 +94,13 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
   const isMyTurn = !!game && game.turn === myIndex && game.winner === null
   const mine = game && myIndex >= 0 ? game.players[myPlayerIndex] : null
   const opponent = game && myIndex >= 0 ? game.players[opponentIndex] : null
+  const myDeckIds = myIndex === 0 ? room?.player1_deck : room?.player2_deck
+  const opponentDeckIds = myIndex === 0 ? room?.player2_deck : room?.player1_deck
+  const classNameForDeck = (ids: string[] | null | undefined) => cards.find(card => ids?.includes(card.id))?.card_class || 'Самый обычный класс'
+  const myClassName = classNameForDeck(myDeckIds)
+  const opponentClassName = classNameForDeck(opponentDeckIds)
+  const myClassAssets = classAssets.find(item => item.class_name === myClassName)
+  const opponentClassAssets = classAssets.find(item => item.class_name === opponentClassName)
 
   useEffect(() => {
     if (!room?.id || !supabase) return
@@ -304,13 +311,13 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     {room && room.status === 'playing' && game && myIndex >= 0 && mine && opponent && <section className="battle-layout">
       <div className="battle-topline"><span>МАТЧ · ХОД {game.turnNumber}</span><span className={isMyTurn ? 'turn-pill my-turn' : 'turn-pill'}>{isMyTurn ? 'ТВОЙ ХОД' : 'ХОД СОПЕРНИКА'}</span></div>
       <div className="player-strip opponent-strip">
-        <div className="hero-token opponent-token">{assetUrl(classAssets?.portrait_path) ? <img src={assetUrl(classAssets?.portrait_path)} alt="Портрет класса соперника"/> : <Shield/>}</div><div className="player-meta"><strong>{opponent.name}</strong><span>Самый обычный класс · Соперник</span></div><div className="hero-health">{opponent.health} <small>HP</small></div><div className="mana-pips">{opponent.mana}/{opponent.maxMana} МАНЫ</div>
+        <div className="hero-token opponent-token">{assetUrl(opponentClassAssets?.portrait_path) ? <img src={assetUrl(classAssets?.portrait_path)} alt="Портрет класса соперника"/> : <Shield/>}</div><div className="player-meta"><strong>{opponent.name}</strong><span>{opponentClassName} · Соперник</span></div><div className="hero-health">{opponent.health} <small>HP</small></div><div className="mana-pips">{opponent.mana}/{opponent.maxMana} МАНЫ</div>
       </div>
       <div className="board-row opponent-board">{opponent.board.length ? opponent.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`Цель: ${u.card.name}, здоровье ${u.health}`} className="unit-card enemy-unit image-unit-card" onClick={() => selected && attack(u.instanceId, selected)}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}{selected && <small className="target-hint">Выбрать целью</small>}<span className="unit-attack-overlay">{u.attack}</span><span className="unit-health-overlay">{u.health}</span>{u.divineShield && <span className="keyword-bubble-overlay" title="Божественный щит">✦</span>}{hasKeyword(u.card, 'taunt') && <span className="keyword-taunt-overlay" title="Провокация">🛡</span>}{hasKeyword(u.card, 'charge') && <span className="keyword-charge-overlay" title="Натиск">⚡</span>}{(u.card.effects ?? []).some(effect => effect.trigger === 'deathrattle') && <span className="deathrattle-skull" title="Предсмертный хрип">☠</span>}</button>) : <div className="empty-board">Поле соперника пусто</div>}</div>
       <div className="battle-divider"><span>ПОЛЕ БОЯ</span></div>
       <div className="board-row my-board">{mine.board.length ? mine.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`${u.card.name}, здоровье ${u.health}. ${u.canAttack ? 'Готов к атаке' : 'Ожидание'}`} className={`unit-card image-unit-card ${u.canAttack && isMyTurn ? 'ready-unit' : ''} ${selected === u.instanceId ? 'selected-unit' : ''}`} onClick={() => u.canAttack && isMyTurn ? setSelected(selected === u.instanceId ? null : u.instanceId) : undefined}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}<span className="unit-attack-overlay">{u.attack}</span><span className="unit-health-overlay">{u.health}</span>{u.divineShield && <span className="keyword-bubble-overlay" title="Божественный щит">✦</span>}{hasKeyword(u.card, 'taunt') && <span className="keyword-taunt-overlay" title="Провокация">🛡</span>}{hasKeyword(u.card, 'charge') && <span className="keyword-charge-overlay" title="Натиск">⚡</span>}{(u.card.effects ?? []).some(effect => effect.trigger === 'deathrattle') && <span className="deathrattle-skull" title="Предсмертный хрип">☠</span>}</button>) : <div className="empty-board">Твои существа появятся здесь</div>}</div>
       <div className="player-strip my-strip">
-        <div className="hero-token">{assetUrl(classAssets?.portrait_path) ? <img src={assetUrl(classAssets?.portrait_path)} alt="Портрет класса"/> : <Shield/>}</div><div className="player-meta"><strong>{mine.name} (ты)</strong><span>Самый обычный класс · Игрок</span></div><div className="hero-health">{mine.health} <small>HP</small></div><div className="mana-pips"><Zap size={14}/>{mine.mana}/{mine.maxMana} МАНЫ</div>
+        <div className="hero-token">{assetUrl(classAssets?.portrait_path) ? <img src={assetUrl(classAssets?.portrait_path)} alt="Портрет класса"/> : <Shield/>}</div><div className="player-meta"><strong>{mine.name} (ты)</strong><span>{myClassName} · Игрок</span></div><div className="hero-health">{mine.health} <small>HP</small></div><div className="mana-pips"><Zap size={14}/>{mine.mana}/{mine.maxMana} МАНЫ</div>
       </div>
       {selected && <div className="attack-hint">Выбери существо соперника или нажми «Атаковать героя».</div>}
       <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
@@ -328,7 +335,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
         </section>
       </div>}
       <div className="battle-controls">
-        <button className="hero-power-button secondary-button" title={classAssets?.hero_power_text || 'Наносит 2 урона герою противника'} disabled={!isMyTurn || !!game.discover || !!game.targeting || mine.heroPowerUsed || mine.mana < 3 || game.winner !== null} onClick={useHeroPower}>{assetUrl(classAssets?.hero_power_path) ? <img src={assetUrl(classAssets?.hero_power_path)} alt=""/> : <Zap size={18}/>}<span><strong>{classAssets?.hero_power_name || 'Сила героя'}</strong><small>3 маны · 2 урона</small></span></button>
+        <button className="hero-power-button secondary-button" title={myClassAssets?.hero_power_text || 'Наносит 2 урона герою противника'} disabled={!isMyTurn || !!game.discover || !!game.targeting || mine.heroPowerUsed || mine.mana < 3 || game.winner !== null} onClick={useHeroPower}>{assetUrl(myClassAssets?.hero_power_path) ? <img src={assetUrl(classAssets?.hero_power_path)} alt=""/> : <Zap size={18}/>}<span><strong>{myClassAssets?.hero_power_name || 'Сила героя'}</strong><small>3 маны · 2 урона</small></span></button>
         <button className="secondary-button" disabled={!selected || !isMyTurn || !!game.discover || !!game.targeting} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
         <button className="primary-button" disabled={!isMyTurn || !!game.discover || !!game.targeting || game.winner !== null} onClick={endTurn}>Завершить ход</button>
       </div>
