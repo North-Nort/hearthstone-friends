@@ -401,3 +401,53 @@ body{
 .class-manager-actions{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
 .class-manager-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 @media(max-width:560px){.class-manager-actions{flex-direction:column}.class-manager-actions button{width:100%}}
+
+
+/* Fix responsive header: allow wrapped rows to increase the header height */
+.topbar{
+  height:auto;
+  min-height:76px;
+  flex-wrap:wrap;
+  align-items:center;
+  row-gap:10px;
+  column-gap:clamp(12px,2vw,24px);
+  padding-top:10px;
+  padding-bottom:10px;
+}
+.topbar nav{
+  height:auto;
+  min-height:46px;
+  flex:1 1 320px;
+  min-width:0;
+  flex-wrap:wrap;
+  gap:clamp(12px,2vw,24px);
+}
+.class-assets-manager{
+  flex:0 0 auto;
+  min-width:0;
+  margin-left:auto;
+}
+.class-assets-open{
+  width:auto;
+  min-width:174px;
+  min-height:42px;
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+.account{
+  flex:0 1 auto;
+  min-width:0;
+}
+@media(max-width:900px){
+  .topbar{height:auto;min-height:76px;padding:10px 16px;gap:8px 14px}
+  .topbar nav{order:4;flex:1 0 100%;min-height:38px;height:auto;gap:18px}
+  .class-assets-manager{order:3;margin-left:auto}
+  .account{order:2;margin-left:auto}
+}
+@media(max-width:560px){
+  .topbar{column-gap:8px}
+  .brand{font-size:15px;gap:7px}
+  .brand-mark{width:32px;height:32px}
+  .class-assets-open{min-width:0;padding:0 10px;font-size:10px}
+  .topbar nav{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}
+}
