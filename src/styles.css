@@ -609,3 +609,27 @@ button.arena-hero-portrait:not(:disabled):hover{border-color:#f0d17b;box-shadow:
 .arena-hero-target-row{display:none!important}
 @media(max-width:900px){.arena-minion-rows{grid-template-rows:74px minmax(138px,1fr) minmax(138px,1fr) 74px!important}.arena-hero-portrait-row{min-height:68px}.arena-hero-portrait{min-width:170px;min-height:62px}.arena-hero-image{width:50px;height:50px;flex-basis:50px}}
 @media(max-width:700px){.deck-class-picker{align-items:flex-start;flex-direction:column}.arena-minion-rows{grid-template-rows:70px minmax(138px,auto) minmax(138px,auto) 70px!important}.arena-hero-portrait{min-width:160px;max-width:210px;min-height:58px;padding:4px 10px 4px 5px}.arena-hero-image{width:46px;height:46px;flex-basis:46px}.arena-hero-details b{font-size:11px}}
+
+
+.arena-side-info.arena-opponent-compact,.arena-side-info.arena-own-compact{display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;min-height:24px!important;padding:2px 8px!important;margin:0 auto 3px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font-size:11px!important;line-height:1.2!important}
+.arena-side-info.arena-opponent-compact b,.arena-side-info.arena-own-compact b{font-size:12px!important;white-space:nowrap}
+.arena-side-info.arena-opponent-compact span,.arena-side-info.arena-own-compact span{font-size:10px!important;white-space:nowrap;color:#c4cfda}
+.arena-hero-portrait{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;width:clamp(112px,14vw,164px)!important;height:clamp(142px,18vw,196px)!important;min-width:0!important;max-width:none!important;min-height:0!important;padding:0!important;gap:0!important;overflow:hidden!important;border:3px solid #b5a078!important;border-radius:12px!important;background:#182536!important;color:#fff!important;box-shadow:0 6px 18px #000b,inset 0 0 0 1px #fff3!important;text-align:center!important;isolation:isolate}
+button.arena-hero-portrait{cursor:crosshair!important}
+button.arena-hero-portrait:disabled{opacity:1!important;cursor:default!important}
+button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important;border-color:#ffe19a!important;box-shadow:0 0 0 3px #f0d17b55,0 8px 24px #000d!important}
+.arena-hero-art{position:absolute!important;inset:0!important;z-index:-1!important;display:block!important;overflow:hidden!important;background:radial-gradient(ellipse at 50% 30%,#667d96,#1b2b40 75%)}
+.arena-hero-art img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 25%!important}
+.arena-hero-fallback{display:grid;place-items:center;width:100%;height:100%;font:900 58px 'Literata',serif;color:#f6dfaa;background:linear-gradient(145deg,#526a83,#182536)}
+.arena-hero-info{position:relative!important;z-index:2!important;display:grid!important;gap:2px!important;width:100%!important;padding:20px 6px 7px!important;background:linear-gradient(transparent,#07101bef 32%)!important;text-shadow:0 1px 3px #000}
+.arena-hero-info b{font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-hero-info small{font-size:9px!important;letter-spacing:1px;text-transform:uppercase;color:#d4dfeb}
+.arena-hero-info strong{font-size:15px!important;color:#ffdddd}
+.arena-hero-portrait.arena-opponent-hero{border-color:#c58d80!important}
+.arena-hero-portrait.arena-own-hero{border-color:#8ca9c8!important}
+.arena-hero-portrait.arena-fatigue-hit{animation:arena-fatigue-shake .58s ease-out both!important;border-color:#ff8c54!important;box-shadow:0 0 25px #ff5d3299!important}
+.arena-minion-rows{grid-template-rows:clamp(150px,19vw,202px) minmax(177px,auto) minmax(177px,auto) clamp(150px,19vw,202px)!important;gap:6px!important}
+.arena-hero-portrait-row{min-height:clamp(150px,19vw,202px)!important}
+.arena-side.arena-opponent{padding-top:2px!important;padding-bottom:4px!important}
+.arena-side.arena-own{padding-top:4px!important}
+@media(max-width:700px){.arena-side-info.arena-opponent-compact,.arena-side-info.arena-own-compact{gap:8px!important;min-height:22px!important}.arena-hero-portrait{width:108px!important;height:138px!important}.arena-hero-info b{font-size:10px!important}.arena-hero-info strong{font-size:13px!important}.arena-minion-rows{grid-template-rows:142px minmax(138px,auto) minmax(138px,auto) 142px!important}.arena-hero-portrait-row{min-height:142px!important}}
