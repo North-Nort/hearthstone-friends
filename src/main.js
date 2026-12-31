@@ -99,7 +99,7 @@ function runArenaDamageEffect(owner,effect,depth=0){
  let targets=[];
  switch(effect.target){
   case 'hero': targets=[{kind:'hero',player:enemy}];break;
-  case 'minion':
+  case 'minion': {const candidates=[...ownMinions.map(minion=>({kind:'minion',player:owner,minion})),...enemyMinions.map(minion=>({kind:'minion',player:enemy,minion}))];if(candidates.length)targets=[candidates[Math.floor(Math.random()*candidates.length)]];break}
   case 'random_enemy_minion': if(enemyMinions.length)targets=[{kind:'minion',player:enemy,minion:enemyMinions[Math.floor(Math.random()*enemyMinions.length)]}];break;
   case 'all_characters': targets=[{kind:'hero',player:owner},{kind:'hero',player:enemy},...ownMinions.map(minion=>({kind:'minion',player:owner,minion})),...enemyMinions.map(minion=>({kind:'minion',player:enemy,minion}))];break;
   case 'all_minions': targets=[...ownMinions.map(minion=>({kind:'minion',player:owner,minion})),...enemyMinions.map(minion=>({kind:'minion',player:enemy,minion}))];break;
@@ -172,7 +172,7 @@ function applyArenaAttack(playerId,attackerIndex,targetIndex){
   runArenaMinionTrigger(attackerPlayer,attacker,'damaged');
   [defender,attackerPlayer].forEach(owner=>{
    const dead=(owner.board||[]).filter(minion=>Number(minion.health)<=0);
-   dead.forEach(minion=>{owner.board=owner.board.filter(card=>card.instanceId!==minion.instanceId);recordArenaEvent(minion.name+' погибает.');runArenaMinionTrigger(owner,minion,'deathrattle')});
+   if(dead.length){const deadIds=new Set(dead.map(minion=>minion.instanceId));owner.board=owner.board.filter(card=>!deadIds.has(card.instanceId));dead.forEach(minion=>{recordArenaEvent(minion.name+' погибает.');runArenaMinionTrigger(owner,minion,'deathrattle')})}
   });
   finishArenaAfterDamage();
   arenaGame.message=attackerPlayer.name+' атакует '+target.name+'. Оба существа наносят ответный урон.';
