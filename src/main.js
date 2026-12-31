@@ -132,15 +132,15 @@ function runArenaBuffEffect(owner,minion,effect,context={}){
   if(stat==='health'||stat==='both')minion.health=(Number(minion.health)||0)+amount;
  }
  const keywords=Array.isArray(minion.keywords)?minion.keywords.slice():[];
- const added=[];
- (Array.isArray(effect.keywords)?effect.keywords:[]).forEach(keyword=>{if(['divine_shield','rush','taunt','stealth'].includes(keyword)&&!keywords.includes(keyword)){keywords.push(keyword);added.push(keyword)}});
+ const granted=(Array.isArray(effect.keywords)?effect.keywords:[]).filter(keyword=>['divine_shield','rush','taunt','stealth'].includes(keyword));
+ granted.forEach(keyword=>{if(!keywords.includes(keyword))keywords.push(keyword)});
  minion.keywords=keywords;
- if(added.includes('divine_shield'))minion.divineShield=true;
- if(added.includes('stealth'))minion.stealthed=true;
- if(added.includes('rush')){minion.canAttack=true;minion.canAttackHero=false}
+ if(granted.includes('divine_shield'))minion.divineShield=true;
+ if(granted.includes('stealth'))minion.stealthed=true;
+ if(granted.includes('rush')){minion.canAttack=true;minion.canAttackHero=false}
  const statText=amount>0?((stat==='attack'||stat==='both'?' +'+amount+' к атаке':'')+(stat==='health'||stat==='both'?' +'+amount+' к здоровью':'')):'';
  const keywordNames={divine_shield:'Божественный щит',rush:'Натиск',taunt:'Провокация',stealth:'Маскировка'};
- const keywordText=added.map(keyword=>keywordNames[keyword]).join(', ');
+ const keywordText=granted.map(keyword=>keywordNames[keyword]).join(', ');
  const prefix=context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+minion.name+'»: ':context.sourceTrigger==='battlecry'?'Боевой клич «'+minion.name+'»: ':'';
  recordArenaEvent(prefix+'«'+minion.name+'» получает усиление.'+statText+(keywordText?' Ключевые слова: '+keywordText+'.':'')+(effect.scaling==='per_hand_card'?' (карт в руке: '+handCount+').':''));
 }
@@ -419,7 +419,7 @@ function effectActionMarkup(action={},index=0){
  const destroySide='<option value="enemy" '+((action.side||'enemy')==='enemy'?'selected':'')+'>Существо противника</option><option value="self" '+(action.side==='self'?'selected':'')+'>Моё существо</option><option value="any" '+(action.side==='any'?'selected':'')+'>Любое существо</option>';
  const conditions=Array.isArray(action.conditions)?action.conditions:[];
  const freezeMode=action.mode||'selected',freezeModes=[['selected','Выбранные цели'],['random','Случайные цели'],['all_minions','Все существа'],['all_enemies','Все противники']];
- const buffStats=[['attack','Атака'],['health','Здоровье'],['both','Атака и здоровье']];
+ const buffStats=[['none','Только ключевые слова'],['attack','Атака'],['health','Здоровье'],['both','Атака и здоровье']];
  const buffScaling=[['fixed','Фиксированное усиление'],['per_hand_card','За каждую карту в руке']];
  const buffKeywords=[['divine_shield','Божественный щит'],['rush','Натиск'],['taunt','Провокация'],['stealth','Маскировка']];
  const selectedBuffKeywords=Array.isArray(action.keywords)?action.keywords:[];
