@@ -5,7 +5,7 @@ import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-r
 
 type Unit = { instanceId: string; card: Card; attack: number; health: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
 type ClassAssets = { id: string; class_name: string; portrait_path: string | null; hero_power_path: string | null; hero_power_name: string | null; hero_power_text: string | null }
-type PlayerState = { id: string; name: string; health: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
+type PlayerState = { id: string; name: string; health: number; armor?: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null; discover?: { playerIndex: 0 | 1; options: Card[]; sourceCardName: string } | null; targeting?: { ownerIndex: 0 | 1; effect: NonNullable<Card['effects']>[number]; sourceCardName: string } | null }
 
 function hasKeyword(card: Card, keyword: string) { return (card.keywords ?? []).includes(keyword as never) }
@@ -18,7 +18,24 @@ function dealUnitDamage(unit: Unit, amount: number) {
 function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, trigger: 'on_play' | 'on_damage' | 'deathrattle') {
   const effects = card.effects ?? []
   for (const effect of effects) {
-    if (effect.trigger !== trigger || effect.action !== 'deal_damage') continue
+    if (effect.trigger !== trigger) continue
+    const owner = state.players[ownerIndex]
+    if (effect.action === 'gain_armor') {
+      owner.armor = (owner.armor ?? 0) + Math.max(0, Number(effect.amount) || 0)
+      continue
+    }
+    if (effect.action === 'draw_card') {
+      const deck = state.decks[ownerIndex]
+      const drawType = effect.draw_type || 'any'
+      const eligible = drawType === 'any' ? deck.map((_, index) => index) : deck.map((card, index) => ({ card, index })).filter(item => item.card.card_type === (drawType === 'minion' ? 'Существо' : 'Заклинание')).map(item => item.index)
+      if (eligible.length) {
+        const pickedIndex = eligible[Math.floor(Math.random() * eligible.length)]
+        const [drawn] = deck.splice(pickedIndex, 1)
+        if (drawn) owner.hand.push(drawn)
+      }
+      continue
+    }
+    if (effect.action !== 'deal_damage') continue
     const enemyIndex: 0 | 1 = ownerIndex === 0 ? 1 : 0
     const enemy = state.players[enemyIndex]
     const amount = Number(effect.amount) || 0
@@ -59,7 +76,7 @@ function shuffle<T,>(items: T[]) {
 function makeInitialState(ids: [string, string], names: [string, string], chosenDecks: [Card[], Card[]]): GameState {
   const decks: [Card[], Card[]] = [shuffle(chosenDecks[0]), shuffle(chosenDecks[1])]
   const makePlayer = (i: 0 | 1): PlayerState => ({
-    id: ids[i], name: names[i], health: 30, mana: 1, maxMana: 1,
+    id: ids[i], name: names[i], health: 30, armor: 0, mana: 1, maxMana: 1,
     hand: decks[i].splice(0, 3), board: [], heroPowerUsed: false
   })
   const players: [PlayerState, PlayerState] = [makePlayer(0), makePlayer(1)]
@@ -311,13 +328,13 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     {room && room.status === 'playing' && game && myIndex >= 0 && mine && opponent && <section className="battle-layout">
       <div className="battle-topline"><span>МАТЧ · ХОД {game.turnNumber}</span><span className={isMyTurn ? 'turn-pill my-turn' : 'turn-pill'}>{isMyTurn ? 'ТВОЙ ХОД' : 'ХОД СОПЕРНИКА'}</span></div>
       <div className="player-strip opponent-strip">
-        <div className="hero-token opponent-token">{assetUrl(opponentClassAssets?.portrait_path) ? <img src={assetUrl(opponentClassAssets?.portrait_path)} alt="Портрет класса соперника"/> : <Shield/>}</div><div className="player-meta"><strong>{opponent.name}</strong><span>{opponentClassName} · Соперник</span></div><div className="hero-health">{opponent.health} <small>HP</small></div><div className="mana-pips">{opponent.mana}/{opponent.maxMana} МАНЫ</div>
+        <div className="hero-token opponent-token">{assetUrl(opponentClassAssets?.portrait_path) ? <img src={assetUrl(opponentClassAssets?.portrait_path)} alt="Портрет класса соперника"/> : <Shield/>}</div><div className="player-meta"><strong>{opponent.name}</strong><span>{opponentClassName} · Соперник</span></div><div className="hero-health">{opponent.health} <small>HP</small>{(opponent.armor ?? 0) > 0 && <span className="hero-armor">🛡 {opponent.armor}</span>}</div><div className="mana-pips">{opponent.mana}/{opponent.maxMana} МАНЫ</div>
       </div>
       <div className="board-row opponent-board">{opponent.board.length ? opponent.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`Цель: ${u.card.name}, здоровье ${u.health}`} className="unit-card enemy-unit image-unit-card" onClick={() => selected && attack(u.instanceId, selected)}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}{selected && <small className="target-hint">Выбрать целью</small>}<span className="unit-attack-overlay">{u.attack}</span><span className="unit-health-overlay">{u.health}</span>{u.divineShield && <span className="keyword-bubble-overlay" title="Божественный щит">✦</span>}{hasKeyword(u.card, 'taunt') && <span className="keyword-taunt-overlay" title="Провокация">🛡</span>}{hasKeyword(u.card, 'charge') && <span className="keyword-charge-overlay" title="Натиск">⚡</span>}{(u.card.effects ?? []).some(effect => effect.trigger === 'deathrattle') && <span className="deathrattle-skull" title="Предсмертный хрип">☠</span>}</button>) : <div className="empty-board">Поле соперника пусто</div>}</div>
       <div className="battle-divider"><span>ПОЛЕ БОЯ</span></div>
       <div className="board-row my-board">{mine.board.length ? mine.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`${u.card.name}, здоровье ${u.health}. ${u.canAttack ? 'Готов к атаке' : 'Ожидание'}`} className={`unit-card image-unit-card ${u.canAttack && isMyTurn ? 'ready-unit' : ''} ${selected === u.instanceId ? 'selected-unit' : ''}`} onClick={() => u.canAttack && isMyTurn ? setSelected(selected === u.instanceId ? null : u.instanceId) : undefined}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}<span className="unit-attack-overlay">{u.attack}</span><span className="unit-health-overlay">{u.health}</span>{u.divineShield && <span className="keyword-bubble-overlay" title="Божественный щит">✦</span>}{hasKeyword(u.card, 'taunt') && <span className="keyword-taunt-overlay" title="Провокация">🛡</span>}{hasKeyword(u.card, 'charge') && <span className="keyword-charge-overlay" title="Натиск">⚡</span>}{(u.card.effects ?? []).some(effect => effect.trigger === 'deathrattle') && <span className="deathrattle-skull" title="Предсмертный хрип">☠</span>}</button>) : <div className="empty-board">Твои существа появятся здесь</div>}</div>
       <div className="player-strip my-strip">
-        <div className="hero-token">{assetUrl(myClassAssets?.portrait_path) ? <img src={assetUrl(myClassAssets?.portrait_path)} alt="Портрет класса"/> : <Shield/>}</div><div className="player-meta"><strong>{mine.name} (ты)</strong><span>{myClassName} · Игрок</span></div><div className="hero-health">{mine.health} <small>HP</small></div><div className="mana-pips"><Zap size={14}/>{mine.mana}/{mine.maxMana} МАНЫ</div>
+        <div className="hero-token">{assetUrl(myClassAssets?.portrait_path) ? <img src={assetUrl(myClassAssets?.portrait_path)} alt="Портрет класса"/> : <Shield/>}</div><div className="player-meta"><strong>{mine.name} (ты)</strong><span>{myClassName} · Игрок</span></div><div className="hero-health">{mine.health} <small>HP</small>{(mine.armor ?? 0) > 0 && <span className="hero-armor">🛡 {mine.armor}</span>}</div><div className="mana-pips"><Zap size={14}/>{mine.mana}/{mine.maxMana} МАНЫ</div>
       </div>
       {selected && <div className="attack-hint">Выбери существо соперника или нажми «Атаковать героя».</div>}
       <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
