@@ -573,3 +573,11 @@ footer span,footer span:last-child{color:#aeb8c4!important}
   }
   .arena-minion.minion-expanded {transform:scale(2.2) !important}
 }
+
+
+/* Fatigue damage feedback */
+.arena-hero-target.arena-fatigue-hit{border-color:#ef9a52!important;color:#ffe2c6!important;animation:arena-fatigue-shake .58s ease-out both;box-shadow:0 0 0 2px #c45b2b66,0 0 22px #ef743c99!important}
+.arena-fatigue-own{display:inline-block;color:#ffb18a!important;animation:arena-fatigue-text .58s ease-out both}
+@keyframes arena-fatigue-shake{0%,100%{transform:translateX(0);filter:brightness(1)}15%,45%,75%{transform:translateX(-4px);filter:brightness(1.8)}30%,60%,90%{transform:translateX(4px);filter:brightness(1.25)}}
+@keyframes arena-fatigue-text{0%{color:#fff;transform:scale(1)}30%{color:#ff704b;transform:scale(1.12);text-shadow:0 0 12px #ff5b36}100%{color:#ffb18a;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.arena-hero-target.arena-fatigue-hit,.arena-fatigue-own{animation:none!important}}
