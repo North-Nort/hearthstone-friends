@@ -46,7 +46,7 @@ function refreshAuras(state: GameState) {
       }
     })
     owner.board.forEach(unit => {
-      const aura = nextAura.get(unit.instanceId) ?? { attack: 0, health: 0 }
+      const aura = nextAura.get(unit.instanceId) ?? { attack: 0, health: 0, keywords: [] }
       const oldAttack = unit.auraAttack ?? 0
       const oldHealth = unit.auraHealth ?? 0
       unit.attack += aura.attack - oldAttack
@@ -54,10 +54,12 @@ function refreshAuras(state: GameState) {
       unit.auraAttack = aura.attack
       unit.auraHealth = aura.health
       const baseKeywords = unit.baseKeywords ?? unit.card.keywords ?? []
+      const previousAuraKeywords = unit.auraKeywords ?? []
       unit.baseKeywords = [...baseKeywords]
       unit.auraKeywords = [...new Set(aura.keywords)]
       unit.card = { ...unit.card, keywords: [...new Set([...baseKeywords, ...aura.keywords])] }
       if (aura.keywords.includes('divine_shield')) unit.divineShield = true
+      else if (previousAuraKeywords.includes('divine_shield')) unit.divineShield = baseKeywords.includes('divine_shield')
     })
   })
 }
