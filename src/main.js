@@ -61,7 +61,7 @@ function openCard(card=null){
  editingId=card?.id??null;
  modal(`<form class="modal" id="card-form"><div class="modal-head"><div><div class="eyebrow">${card?'РЕДАКТИРОВАНИЕ':'НОВАЯ ЗАПИСЬ'}</div><h2>${card?'Изменить карту':'Добавить карту'}</h2></div><button type="button" class="close" id="close-modal">×</button></div>
  <label class="field full">Название карты<input name="name" required maxlength="90" placeholder="Например, Огненный шар" value="${esc(card?.name||'')}"></label>
- ${fileField('Иллюстрация карты','art',card?.art_url)}
+ ${fileField(card?'Заменить иллюстрацию (необязательно)':'Иллюстрация карты','art',card?.art_url)}
  <div class="form-grid"><label class="field">Стоимость<input name="cost" type="number" min="0" max="99" value="${esc(card?.cost??0)}"></label><label class="field">Атака<input name="attack" type="number" min="0" max="999" placeholder="—" value="${esc(card?.attack??'')}"></label><label class="field">Здоровье<input name="health" type="number" min="0" max="999" placeholder="—" value="${esc(card?.health??'')}"></label><label class="field">Тип карты<select name="card_type">${['Миньон','Заклинание','Оружие','Герой','Место','Другое'].map(x=>'<option '+(card?.card_type===x?'selected':'')+'>'+x+'</option>').join('')}</select></label><label class="field">Класс<select name="card_class">${classes.map(x=>{const n=className(x);return '<option '+((card?.card_class||'Нейтральный')===n?'selected':'')+'>'+esc(n)+'</option>'}).join('')}</select></label><label class="field">Раса / школа заклинаний<input name="school_race" placeholder="Дракон / Огонь" value="${esc(card?.school_race||'')}"></label></div>
  <div class="modal-actions"><button type="button" class="secondary-btn" id="cancel">Отмена</button><button class="primary-btn" type="submit">${card?'Сохранить изменения':'Добавить карту'}</button></div></form>`);
  $('#cancel').onclick=closeModal;$('#card-form').onsubmit=saveCard;
@@ -71,7 +71,7 @@ async function saveCard(e){
  try{
   const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim()};
   if(!data.name)throw new Error('Укажи название карты.');
-  const art=await uploadImage(f.get('art'),'cards');if(art)data.art_url=art;
+  const art=await uploadImage(f.get('art'),'cards');\n  const existingCard=editingId?cards.find(c=>String(c.id)===String(editingId)):null;\n  if(art)data.art_url=art;else if(existingCard?.art_url)data.art_url=existingCard.art_url;
   if(!shared)throw new Error(dbError?.message||'Общая база не подключена. Обнови страницу и проверь доступ Supabase.');
   {const q=editingId?supabase.from('cards').update(data).eq('id',editingId):supabase.from('cards').insert(data);const {error}=await q;if(error)throw error;const {data:rows,error:re}=await supabase.from('cards').select('*').order('created_at',{ascending:false});if(re)throw re;cards=rows||[]}
 
