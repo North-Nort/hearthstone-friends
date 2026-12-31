@@ -161,7 +161,7 @@ function runArenaMinionTrigger(owner,minion,trigger,depth=0,context={remaining:1
  context.sourceMinion=minion;context.sourceTrigger=trigger;
  const groups=normalizeCardEffects(minion);
  groups.filter(group=>group.trigger===trigger).forEach(group=>(group.effects||[]).forEach(effect=>{
-  if(arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze)return;
+  if(arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze||arenaGame.pendingBuff)return;
   if(effect.type==='damage')runArenaDamageEffect(owner,effect,depth+1,context);
   else if(effect.type==='draw')runArenaDrawEffect(owner,effect,depth+1,context);
   else if(effect.type==='armor')runArenaArmorEffect(owner,effect,context);
