@@ -84,13 +84,22 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
     }
     if (effect.action === 'buff') {
       const amount = effectAmount(state, ownerIndex, effect)
-      if (effect.target === 'all_minions' || effect.target === 'friendly_hero') {
-        owner.board.forEach(unit => { if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') unit.attack += amount; if (effect.buff_stat === 'health' || effect.buff_stat === 'both') unit.health += amount; unit.card = { ...unit.card, keywords: [...new Set([...(unit.card.keywords || []), ...(effect.buff_keywords || [])])] }; if ((effect.buff_keywords || []).includes('divine_shield')) unit.divineShield = true; if ((effect.buff_keywords || []).includes('charge')) { unit.canAttack = true; unit.canAttackHero = false } })
+      const applyBuff = (unit: Unit) => {
+        if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') unit.attack += amount
+        if (effect.buff_stat === 'health' || effect.buff_stat === 'both') unit.health += amount
+        unit.card = { ...unit.card, keywords: [...new Set([...(unit.card.keywords || []), ...(effect.buff_keywords || [])])] }
+        if ((effect.buff_keywords || []).includes('divine_shield')) unit.divineShield = true
+        if ((effect.buff_keywords || []).includes('charge')) { unit.canAttack = true; unit.canAttackHero = false }
+      }
+      if (effect.target === 'all_minions') {
+        owner.board.forEach(applyBuff)
       } else if (effect.target === 'selected_minion') {
         if (owner.board.length) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
       } else {
+        // "self" is the explicit target. "friendly_hero" is kept as a legacy
+        // alias because older cards saved that value for the "Само существо" option.
         const source = [...owner.board].reverse().find(unit => unit.card.id === card.id)
-        if (source) { if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') source.attack += amount; if (effect.buff_stat === 'health' || effect.buff_stat === 'both') source.health += amount; source.card = { ...source.card, keywords: [...new Set([...(source.card.keywords || []), ...(effect.buff_keywords || [])])] }; if ((effect.buff_keywords || []).includes('divine_shield')) source.divineShield = true; if ((effect.buff_keywords || []).includes('charge')) { source.canAttack = true; source.canAttackHero = false } }
+        if (source) applyBuff(source)
       }
       continue
     }
