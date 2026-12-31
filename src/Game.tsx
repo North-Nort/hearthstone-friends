@@ -21,13 +21,29 @@ function dealUnitDamage(unit: Unit, amount: number) {
   unit.health -= amount
   return true
 }
-function effectAmount(state: GameState, ownerIndex: 0 | 1, effect: NonNullable<Card['effects']>[number]) {
+function countEffectCondition(state: GameState, ownerIndex: 0 | 1, condition: string | undefined) {
   const owner = state.players[ownerIndex]
-  const count = effect.count_condition === 'hand' ? owner.hand.length
-    : effect.count_condition === 'friendly_minions' ? owner.board.length
-    : effect.count_condition === 'deck' ? state.decks[ownerIndex].length
-    : effect.count_condition === 'all_minions' ? state.players[0].board.length + state.players[1].board.length : 0
-  return Math.max(0, (Number(effect.amount) || 0) + count * (Number(effect.per_count) || 0))
+  switch (condition) {
+    case 'hand': return owner.hand.length
+    case 'friendly_minions': return owner.board.length
+    case 'deck': return state.decks[ownerIndex].length
+    case 'all_minions': return state.players[0].board.length + state.players[1].board.length
+    default: return 0
+  }
+}
+function effectAmount(state: GameState, ownerIndex: 0 | 1, effect: NonNullable<Card['effects']>[number]) {
+  const base = Number(effect.amount) || 0
+  const perUnit = Number(effect.per_count) || 0
+  return Math.max(0, base + countEffectCondition(state, ownerIndex, effect.count_condition) * perUnit)
+}
+function applyBuffToUnit(unit: Unit, effect: NonNullable<Card['effects']>[number], amount: number) {
+  if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') unit.attack += amount
+  if (effect.buff_stat === 'health' || effect.buff_stat === 'both') unit.health += amount
+  const granted = effect.buff_keywords ?? []
+  unit.baseKeywords = [...new Set([...(unit.baseKeywords ?? unit.card.keywords ?? []), ...granted])]
+  unit.card = { ...unit.card, keywords: [...new Set([...(unit.card.keywords ?? []), ...granted])] }
+  if (granted.includes('divine_shield')) unit.divineShield = true
+  if (granted.includes('charge')) { unit.canAttack = true; unit.canAttackHero = false }
 }
 function effectiveManaCost(card: Card, state: GameState, ownerIndex: 0 | 1) {
   const condition = card.mana_discount_condition
@@ -78,19 +94,20 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
   for (const effect of effects) {
     if (effect.trigger !== trigger) continue
     const owner = state.players[ownerIndex]
-    if (effect.action === 'buff' && effect.mode === 'aura') {
-      if (effect.target === 'selected_minion' && owner.board.length > 0) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
-      continue
-    }
     if (effect.action === 'buff') {
       const amount = effectAmount(state, ownerIndex, effect)
+      const mode = effect.mode ?? 'battlecry'
+      if (mode === 'aura') continue
       if (effect.target === 'all_minions') {
-        owner.board.forEach(unit => { if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') unit.attack += amount; if (effect.buff_stat === 'health' || effect.buff_stat === 'both') unit.health += amount; unit.card = { ...unit.card, keywords: [...new Set([...(unit.card.keywords || []), ...(effect.buff_keywords || [])])] }; if ((effect.buff_keywords || []).includes('divine_shield')) unit.divineShield = true; if ((effect.buff_keywords || []).includes('charge')) { unit.canAttack = true; unit.canAttackHero = false } })
+        for (const unit of owner.board) applyBuffToUnit(unit, effect, amount)
       } else if (effect.target === 'selected_minion') {
-        if (owner.board.length) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
+        if (owner.board.length > 0) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
       } else {
-        const source = sourceInstanceId ? owner.board.find(unit => unit.instanceId === sourceInstanceId) : [...owner.board].reverse().find(unit => unit.card.id === card.id)
-        if (source) { if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') source.attack += amount; if (effect.buff_stat === 'health' || effect.buff_stat === 'both') source.health += amount; source.card = { ...source.card, keywords: [...new Set([...(source.card.keywords || []), ...(effect.buff_keywords || [])])] }; if ((effect.buff_keywords || []).includes('divine_shield')) source.divineShield = true; if ((effect.buff_keywords || []).includes('charge')) { source.canAttack = true; source.canAttackHero = false } }
+        // New cards use "self"; legacy cards used "friendly_hero" for this same option.
+        const source = sourceInstanceId
+          ? owner.board.find(unit => unit.instanceId === sourceInstanceId)
+          : [...owner.board].reverse().find(unit => unit.card.id === card.id)
+        if (source) applyBuffToUnit(source, effect, amount)
       }
       continue
     }
