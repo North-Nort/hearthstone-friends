@@ -55,7 +55,7 @@ export default function DeckBuilder({ cards, classNames, deckIds, onChange, onBa
           {filtered.map(card => <article className={`deck-pick-card ${(selected.get(card.id) || 0) > 0 ? 'is-selected' : ''}`} key={card.id} title={card.name}>
             <div className="deck-pick-art">{card.image_path && cardImageUrl(card.image_path) ? <img src={cardImageUrl(card.image_path)} alt={card.name}/> : <div className="deck-pick-empty">✦<span>Нет иллюстрации</span></div>}
               <span className="deck-pick-count">{selected.get(card.id) || 0}/30</span>
-              <button aria-label={`Добавить ${card.name}`} disabled={count >= 30 || (selected.get(card.id) || 0) >= 2 || (!!selectedClass && card.card_class !== selectedClass)} onClick={() => add(card)}><Plus size={18}/></button>
+              <button aria-label={`Добавить ${card.name}`} disabled={count >= 30 || (selected.get(card.id) || 0) >= 30 || (!!selectedClass && card.card_class !== selectedClass)} onClick={() => add(card)}><Plus size={18}/></button>
             </div><div className="deck-pick-name">{card.name}</div>
           </article>)}
           {!filtered.length && <div className="empty-state">Карты не найдены.</div>}
