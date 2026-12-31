@@ -73,7 +73,7 @@ function refreshAuras(state: GameState) {
     })
   })
 }
-function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, trigger: 'on_play' | 'on_damage' | 'deathrattle') {
+function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, trigger: 'on_play' | 'on_damage' | 'deathrattle', sourceInstanceId?: string) {
   const effects = card.effects ?? []
   for (const effect of effects) {
     if (effect.trigger !== trigger) continue
@@ -84,12 +84,12 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
     }
     if (effect.action === 'buff') {
       const amount = effectAmount(state, ownerIndex, effect)
-      if (effect.target === 'all_minions' || effect.target === 'friendly_hero') {
+      if (effect.target === 'all_minions') {
         owner.board.forEach(unit => { if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') unit.attack += amount; if (effect.buff_stat === 'health' || effect.buff_stat === 'both') unit.health += amount; unit.card = { ...unit.card, keywords: [...new Set([...(unit.card.keywords || []), ...(effect.buff_keywords || [])])] }; if ((effect.buff_keywords || []).includes('divine_shield')) unit.divineShield = true; if ((effect.buff_keywords || []).includes('charge')) { unit.canAttack = true; unit.canAttackHero = false } })
       } else if (effect.target === 'selected_minion') {
         if (owner.board.length) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
       } else {
-        const source = [...owner.board].reverse().find(unit => unit.card.id === card.id)
+        const source = sourceInstanceId ? owner.board.find(unit => unit.instanceId === sourceInstanceId) : [...owner.board].reverse().find(unit => unit.card.id === card.id)
         if (source) { if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') source.attack += amount; if (effect.buff_stat === 'health' || effect.buff_stat === 'both') source.health += amount; source.card = { ...source.card, keywords: [...new Set([...(source.card.keywords || []), ...(effect.buff_keywords || [])])] }; if ((effect.buff_keywords || []).includes('divine_shield')) source.divineShield = true; if ((effect.buff_keywords || []).includes('charge')) { source.canAttack = true; source.canAttackHero = false } }
       }
       continue
@@ -274,14 +274,16 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (index < 0) return
     player.hand.splice(index, 1)
     player.mana -= manaCost
+    let summonedInstanceId: string | undefined
     if (card.card_type === 'Существо') {
       if (player.board.length >= 7) { setMessage('На поле может быть не больше 7 существ.'); return }
-      player.board.push({ instanceId: crypto.randomUUID(), card: { ...card }, baseKeywords: [...(card.keywords || [])], attack: card.current_attack ?? card.attack, health: card.current_health ?? card.health, canAttack: hasKeyword(card, 'charge'), canAttackHero: false, divineShield: hasKeyword(card, 'divine_shield') })
+      summonedInstanceId = crypto.randomUUID()
+      player.board.push({ instanceId: summonedInstanceId, card: { ...card }, baseKeywords: [...(card.keywords || [])], attack: card.current_attack ?? card.attack, health: card.current_health ?? card.health, canAttack: hasKeyword(card, 'charge'), canAttackHero: false, divineShield: hasKeyword(card, 'divine_shield') })
     } else if (!(card.effects ?? []).some(effect => effect.trigger === 'on_play')) {
       dealHeroDamage(next.players[opponentIndex], Math.max(1, card.attack || 2))
     }
     setMessage('')
-    resolveCardEffects(next, myPlayerIndex, card, 'on_play')
+    resolveCardEffects(next, myPlayerIndex, card, 'on_play', summonedInstanceId)
     refreshAuras(next)
     const discoverEffect = (card.effects ?? []).find(effect => effect.trigger === 'on_play' && effect.action === 'discover_card')
     if (discoverEffect) {
