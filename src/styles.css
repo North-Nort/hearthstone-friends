@@ -633,3 +633,10 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .arena-side.arena-opponent{padding-top:2px!important;padding-bottom:4px!important}
 .arena-side.arena-own{padding-top:4px!important}
 @media(max-width:700px){.arena-side-info.arena-opponent-compact,.arena-side-info.arena-own-compact{gap:8px!important;min-height:22px!important}.arena-hero-portrait{width:108px!important;height:138px!important}.arena-hero-info b{font-size:10px!important}.arena-hero-info strong{font-size:13px!important}.arena-minion-rows{grid-template-rows:142px minmax(138px,auto) minmax(138px,auto) 142px!important}.arena-hero-portrait-row{min-height:142px!important}}
+
+
+/* Class management controls beside each class filter */
+.class-filter-item{display:inline-flex;align-items:center;gap:3px}
+.class-edit-btn{width:27px;height:29px;display:inline-grid;place-items:center;border:1px solid #805039;border-radius:6px;background:#2b1912;color:#d9aa67;font:16px 'DM Sans';cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.class-edit-btn:hover{background:#743c25;border-color:#e5a64c;color:#ffe0a0}
+.class-edit-btn:focus-visible{outline:2px solid #f4c65e;outline-offset:2px}
