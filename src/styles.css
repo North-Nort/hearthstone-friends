@@ -313,22 +313,11 @@ body{
 .card-health-overlay,.unit-health-overlay{right:7px;bottom:7px;background:linear-gradient(145deg,#e45c65,#8e202e);border-color:#ffc0c0}
 .image-unit-card .unit-health-overlay{width:38px;height:38px;font-size:17px}
 .image-unit-card .unit-attack-overlay{width:38px;height:38px;font-size:17px}
-.card-keyword-bubble,.card-keyword-taunt,.card-keyword-charge,.keyword-bubble-overlay,.keyword-taunt-overlay,.keyword-charge-overlay{
-  position:absolute;z-index:5;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:17px;pointer-events:none;text-shadow:0 2px 3px #000
-}
-.card-keyword-bubble,.keyword-bubble-overlay{top:8px;right:8px;color:#fff3a3;background:radial-gradient(circle,#fff3a766,#c28a12aa 65%,#49300c);border:1px solid #ffe48c;box-shadow:0 0 14px #ffdb55aa}
-.card-keyword-taunt,.keyword-taunt-overlay{top:42px;right:8px;color:#d8efff;background:radial-gradient(circle,#b8e5ff66,#28628daa 70%,#10223c);border:1px solid #b6dcff;box-shadow:0 0 12px #65b9ff66}
-.card-keyword-charge,.keyword-charge-overlay{top:76px;right:8px;color:#ffe4a5;background:radial-gradient(circle,#ffe2a566,#9d4a14aa 70%,#321608);border:1px solid #ffc477}
-.image-hand-card.has-divine-shield:after,.image-unit-card:has(.keyword-bubble-overlay):after{
-  content:'';position:absolute;inset:2px;border:3px solid #f7d75d;border-radius:13px;box-shadow:inset 0 0 18px #ffe36b88,0 0 18px #ffd84eaa;pointer-events:none;z-index:2
-}
-.image-hand-card.has-taunt,.image-unit-card:has(.keyword-taunt-overlay){border:3px solid #75c8ff;box-shadow:0 0 0 2px #75c8ff55,0 0 18px #56b9ff77,0 8px 22px #0008}
 .image-hand-card .card-attack-overlay,.image-hand-card .card-health-overlay{width:31px;height:31px;font-size:15px}
 @media(max-width:760px){
  .card-mana-overlay,.card-attack-overlay,.card-health-overlay{width:28px;height:28px;font-size:14px}
  .unit-attack-overlay,.unit-health-overlay{width:31px;height:31px;font-size:14px}
- .hero-power-button>img{width:40px;height:40px}
-}
+ }
 
 
 /* Class asset manager */
