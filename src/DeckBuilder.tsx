@@ -3,8 +3,9 @@ import type { Card } from './types'
 import { supabase } from './supabase'
 import { ArrowLeft, Plus, Minus, Search, CheckCircle2 } from 'lucide-react'
 
-export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
+export default function DeckBuilder({ cards, classNames, deckIds, onChange, onBack }: {
   cards: Card[]
+  classNames: string[]
   deckIds: string[]
   onChange: (ids: string[]) => void
   onBack: () => void
@@ -21,7 +22,7 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
     (!query || card.name.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))) &&
     (classFilter === 'Все классы' || card.card_class === classFilter)
   )
-  const classes = ['Все классы', 'Самый обычный класс']
+  const classes = ['Все классы', ...classNames]
   function add(card: Card) {
     if (count >= 30 || (selected.get(card.id) || 0) >= 2) return
     onChange([...deckIds, card.id])
