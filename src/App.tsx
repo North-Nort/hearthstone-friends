@@ -6,13 +6,13 @@ import ClassAssetsManager from './ClassAssetsManager'
 import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
 
-const classes = ['Самый обычный класс']
 const types = ['Существо', 'Заклинание', 'Оружие']
 const rarities = ['Обычная', 'Редкая', 'Эпическая', 'Легендарная']
 const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: 'Самый обычный класс', rarity: 'Обычная', card_text: '' }
 
 function App() {
   const [cards, setCards] = useState<Card[]>([])
+  const [classNames, setClassNames] = useState<string[]>(['Самый обычный класс'])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [classFilter, setClassFilter] = useState('Все классы')
@@ -45,6 +45,9 @@ function App() {
   useEffect(() => {
     if (!supabase) { setLoading(false); return }
     loadCards()
+    supabase.from('class_assets').select('class_name').order('class_name').then(({ data }) => {
+      if (data?.length) setClassNames(data.map(item => item.class_name))
+    })
   }, [])
 
   const filtered = useMemo(() => cards.filter(card => {
@@ -83,7 +86,7 @@ function App() {
         health: Number(raw.Health ?? raw.health ?? 0),
         card_type: typeMap[rawType] ?? 'Существо',
         tribe_school: String(raw.Tribe ?? raw.tribe_school ?? ''),
-        card_class: 'Самый обычный класс',
+        card_class: classNames[0] || 'Самый обычный класс',
         rarity: rarityMap[rawRarity.toLowerCase()] ?? rawRarity,
         card_text: text,
       })
@@ -98,11 +101,11 @@ function App() {
   }
 
   function openNew() {
-    setEditing(null); setForm(emptyForm); setEffects([]); setKeywords([]); setImage(null); setError(''); setEditorOpen(true)
+    setEditing(null); setForm({ ...emptyForm, card_class: classNames[0] || 'Самый обычный класс' }); setEffects([]); setKeywords([]); setImage(null); setError(''); setEditorOpen(true)
   }
   function openEdit(card: Card) {
     setEditing(card)
-    setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: 'Самый обычный класс', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
+    setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: card.card_class || classNames[0] || 'Самый обычный класс', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
     setEffects(Array.isArray(card.effects) ? card.effects : [])
     setKeywords(Array.isArray(card.keywords) ? card.keywords : [])
     setImage(null); setError(''); setEditorOpen(true)
@@ -141,11 +144,11 @@ function App() {
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark"><Swords size={21}/></span><span>КАРТОТЕКА<small>МАСТЕРСКАЯ КАРТ</small></span></a>
       <nav><a className={!arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(false)}><BookOpen size={16}/> Библиотека</a><a className={decksOpen ? "nav-active" : ""} onClick={() => { setArenaOpen(false); setDecksOpen(true) }}><BookOpen size={16}/> Колоды</a><a className={arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(true)}><Swords size={16}/> Арена</a></nav>
-      <ClassAssetsManager />
+      <ClassAssetsManager onClassesChange={setClassNames} />
       <div className="account"><span className="public-label">ОБЩАЯ БИБЛИОТЕКА</span></div>
     </header>
 
-    <div className="arena-presence" style={{ display: arenaOpen ? 'block' : 'none' }}><Game cards={cards} selectedDeck={selectedDeck} onBack={() => setArenaOpen(false)} /></div>{!arenaOpen && (decksOpen ? <DeckBuilder cards={cards} deckIds={deckIds} onChange={updateDeck} onBack={() => setDecksOpen(false)} /> : <main className="main">
+    <div className="arena-presence" style={{ display: arenaOpen ? 'block' : 'none' }}><Game cards={cards} selectedDeck={selectedDeck} onBack={() => setArenaOpen(false)} /></div>{!arenaOpen && (decksOpen ? <DeckBuilder cards={cards} classNames={classNames} deckIds={deckIds} onChange={updateDeck} onBack={() => setDecksOpen(false)} /> : <main className="main">
       <section className="hero">
         <div><div className="eyebrow"><Sparkles size={14}/> ТВОРИ СВОЮ ИГРУ</div><h1>Библиотека <span>карт</span></h1><p>Создавай собственные карты, собирай коллекцию и готовься к сражениям.</p></div>
         <div className="hero-stat"><strong>{cards.length.toString().padStart(2, '0')}</strong><span>КАРТ В КОЛЛЕКЦИИ</span></div>
@@ -160,7 +163,7 @@ function App() {
       </section>
       <section className="filters">
         <span className="filter-label"><Filter size={15}/> ФИЛЬТРЫ</span>
-        <select value={classFilter} onChange={e => setClassFilter(e.target.value)}><option>Все классы</option>{classes.map(x => <option key={x}>{x}</option>)}</select>
+        <select value={classFilter} onChange={e => setClassFilter(e.target.value)}><option>Все классы</option>{classNames.map(x => <option key={x}>{x}</option>)}</select>
         <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}><option>Все типы</option>{types.map(x => <option key={x}>{x}</option>)}</select>
         <select value={rarityFilter} onChange={e => setRarityFilter(e.target.value)}><option>Любая редкость</option>{rarities.map(x => <option key={x}>{x}</option>)}</select>
         <span className="results">{filtered.length} карт</span>
@@ -190,7 +193,7 @@ function App() {
       </div>
       <div className="form-grid two">
         <label>Тип карты<select value={form.card_type} onChange={e => setForm({...form, card_type:e.target.value})}>{types.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Класс<select value={form.card_class} onChange={e => setForm({...form, card_class:e.target.value})}>{classes.map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Класс<select value={form.card_class} onChange={e => setForm({...form, card_class:e.target.value})}>{classNames.map(x=><option key={x}>{x}</option>)}</select></label>
         <label>Редкость<select value={form.rarity} onChange={e => setForm({...form, rarity:e.target.value})}>{rarities.map(x=><option key={x}>{x}</option>)}</select></label>
         <label>Раса / школа магии<input value={form.tribe_school} onChange={e => setForm({...form, tribe_school:e.target.value})} placeholder="Дракон, Огонь..."/></label>
       </div>
@@ -211,18 +214,18 @@ function App() {
         </div>
       </section>
       <section className="effects-builder">
-        <div className="effects-builder-heading"><div><div className="eyebrow">ИГРОВАЯ ЛОГИКА</div><h3>Способности карты</h3></div><button type="button" className="secondary-button" onClick={() => setEffects([...effects, { trigger: 'on_damage', action: 'deal_damage', target: 'all_enemies', amount: 2 }])}>＋ Добавить эффект</button></div>
+        <div className="effects-builder-heading"><div><div className="eyebrow">ИГРОВАЯ ЛОГИКА</div><h3>Способности карты</h3></div><button type="button" className="secondary-button" onClick={() => setEffects([...effects, { trigger: 'deathrattle', action: 'deal_damage', target: 'enemy_hero', amount: 1 }])}>＋ Добавить эффект</button></div>
         <p className="effects-help">Текст выше — описание для игрока. Здесь задаётся правило, которое реально выполнит игровой движок.</p>
         {effects.length === 0 && <div className="effects-empty">У карты пока нет автоматических способностей.</div>}
         {effects.map((effect, index) => <div className="effect-row" key={index}>
           <div className="effect-row-title"><strong>Эффект {index + 1}</strong><button type="button" className="text-button" onClick={() => setEffects(effects.filter((_, i) => i !== index))}>Удалить</button></div>
           <div className="form-grid two">
-            <label>Когда срабатывает<select value={effect.trigger} disabled={effect.action === 'discover_card'} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, trigger: e.target.value as CardEffect['trigger'] } : item))}><option value="on_play">Когда разыграна</option><option value="on_damage">Когда получает урон</option></select></label>
+            <label>Когда срабатывает<select value={effect.trigger} disabled={effect.action === 'discover_card'} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, trigger: e.target.value as CardEffect['trigger'] } : item))}><option value="on_play">Когда разыграна</option><option value="on_damage">Когда получает урон</option><option value="deathrattle">Предсмертный хрип (при смерти)</option></select></label>
             <label>Действие<select value={effect.action} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, action: e.target.value as CardEffect['action'], trigger: e.target.value === 'discover_card' ? 'on_play' : item.trigger, target: e.target.value === 'discover_card' ? 'class_minions' : item.target } : item))}><option value="deal_damage">Нанести урон</option><option value="discover_card">Раскопать карту</option></select></label>
-            {effect.action === 'deal_damage' && <><label>Цель<select value={effect.target} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, target: e.target.value as CardEffect['target'] } : item))}><option value="all_enemies">Всем противникам (герой и существа)</option><option value="enemy_hero">Герою противника</option></select></label>
-            <label>Количество урона<input type="number" min="1" max="30" value={effect.amount} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, amount: Math.max(1, Math.min(30, Number(e.target.value) || 1)) } : item))}/></label></>}
+            {effect.action === 'deal_damage' && <><label>Цель<select value={effect.target} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, target: e.target.value as CardEffect['target'] } : item))}><option value="selected_enemy">Выбранному противнику (существо или герой)</option><option value="enemy_hero">Герою противника</option><option value="random_enemy">Случайному противнику</option><option value="selected_minion">Выбранному существу</option><option value="all_enemies">Всем противникам (герой и существа)</option><option value="all_minions">Всем существам</option><option value="all_enemy_minions">Всем существам противника</option><option value="friendly_hero">Вашему герою</option></select></label>
+            <label>Количество урона<input type="number" min="1" value={effect.amount} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, amount: Number(e.target.value) } : item))}/></label></>}
           </div>
-          <div className="effect-summary">{effect.action === 'discover_card' ? 'При розыгрыше: предложить выбрать одно из трёх случайных существ вашего класса.' : <>{effect.trigger === 'on_damage' ? 'Когда это существо получает урон' : 'Когда карта разыграна'}: наносит {effect.amount} ед. урона {effect.target === 'all_enemies' ? 'всем противникам' : 'герою противника'}.</>}</div>
+          <div className="effect-summary">{effect.action === 'discover_card' ? 'При розыгрыше: предложить выбрать одно из трёх случайных существ вашего класса.' : <>{effect.trigger === 'deathrattle' ? 'Предсмертный хрип' : effect.trigger === 'on_damage' ? 'Когда это существо получает урон' : 'Когда карта разыграна'}: наносит {effect.amount} ед. урона (цель: {effect.target}).</>}</div>
         </div>)}
       </section>
       {error && <div className="form-error">{error}</div>}

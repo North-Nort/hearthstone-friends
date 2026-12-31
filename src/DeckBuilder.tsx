@@ -3,8 +3,9 @@ import type { Card } from './types'
 import { supabase } from './supabase'
 import { ArrowLeft, Plus, Minus, Search, CheckCircle2 } from 'lucide-react'
 
-export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
+export default function DeckBuilder({ cards, classNames, deckIds, onChange, onBack }: {
   cards: Card[]
+  classNames: string[]
   deckIds: string[]
   onChange: (ids: string[]) => void
   onBack: () => void
@@ -12,6 +13,7 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
   const [query, setQuery] = useState('')
   const [classFilter, setClassFilter] = useState('Все классы')
   const count = deckIds.length
+  const selectedClass = cards.find(card => deckIds.includes(card.id))?.card_class || null
   const selected = useMemo(() => {
     const counts = new Map<string, number>()
     deckIds.forEach(id => counts.set(id, (counts.get(id) || 0) + 1))
@@ -19,11 +21,12 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
   }, [deckIds])
   const filtered = cards.filter(card =>
     (!query || card.name.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))) &&
-    (classFilter === 'Все классы' || card.card_class === classFilter)
+    (classFilter === 'Все классы' || card.card_class === classFilter) &&
+    (!selectedClass || card.card_class === selectedClass)
   )
-  const classes = ['Все классы', 'Самый обычный класс']
+  const classes = ['Все классы', ...classNames]
   function add(card: Card) {
-    if (count >= 30 || (selected.get(card.id) || 0) >= 2) return
+    if (count >= 30 || (selected.get(card.id) || 0) >= 2 || (selectedClass && card.card_class !== selectedClass)) return
     onChange([...deckIds, card.id])
   }
   function remove(cardId: string) {
@@ -42,7 +45,7 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
     <div className="deck-progress">
       <div><strong>{count} / 30</strong><span>КАРТ В КОЛОДЕ</span></div>
       <div className="deck-progress-track"><i style={{ width: `${Math.min(100, count / 30 * 100)}%` }}/></div>
-      <span className={count === 30 ? 'deck-valid' : 'deck-invalid'}>{count === 30 ? 'Колода готова' : `Осталось добавить ${30 - count}`}</span>
+      <span className={count === 30 ? 'deck-valid' : 'deck-invalid'}>{selectedClass ? `Класс: ${selectedClass} · ` : ''}{count === 30 ? 'Колода готова' : `Осталось добавить ${30 - count}`}</span>
     </div>
     <div className="deck-workspace">
       <section className="deck-library">
@@ -51,7 +54,7 @@ export default function DeckBuilder({ cards, deckIds, onChange, onBack }: {
           {filtered.map(card => <article className={`deck-pick-card ${(selected.get(card.id) || 0) > 0 ? 'is-selected' : ''}`} key={card.id} title={card.name}>
             <div className="deck-pick-art">{card.image_path && imageUrl(card.image_path) ? <img src={imageUrl(card.image_path)} alt={card.name}/> : <div className="deck-pick-empty">✦<span>Нет иллюстрации</span></div>}
               <span className="deck-pick-count">{selected.get(card.id) || 0}/2</span>
-              <button aria-label={`Добавить ${card.name}`} disabled={count >= 30 || (selected.get(card.id) || 0) >= 2} onClick={() => add(card)}><Plus size={18}/></button>
+              <button aria-label={`Добавить ${card.name}`} disabled={count >= 30 || (selected.get(card.id) || 0) >= 2 || (!!selectedClass && card.card_class !== selectedClass)} onClick={() => add(card)}><Plus size={18}/></button>
             </div><div className="deck-pick-name">{card.name}</div>
           </article>)}
           {!filtered.length && <div className="empty-state">Карты не найдены.</div>}
