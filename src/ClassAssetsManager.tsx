@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { ImagePlus, Shield, Zap, Save, X, Plus, Trash2 } from 'lucide-react'
 import { supabase } from './supabase'
 
@@ -151,7 +152,7 @@ export default function ClassAssetsManager({ onClassesChange }: { onClassesChang
   return (
     <div className="class-assets-manager">
       <button className="secondary-button class-assets-open" onClick={() => setOpen(true)}><ImagePlus size={16} /> Классы и оформление</button>
-      {open && <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && setOpen(false)}>
+      {open && createPortal(<div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && setOpen(false)}>
         <section className="modal class-assets-modal">
           <button type="button" className="close" onClick={() => setOpen(false)}><X /></button>
           <div className="modal-heading"><div className="modal-icon"><Shield /></div><div><div className="eyebrow">МАСТЕРСКАЯ ИГРЫ</div><h2>Управление классами</h2></div></div>
@@ -171,7 +172,7 @@ export default function ClassAssetsManager({ onClassesChange }: { onClassesChang
             <button className="primary-button" disabled={busy} onClick={save}><Save size={16} /> {busy ? 'Сохраняем…' : 'Сохранить класс'}</button>
           </div>
         </section>
-      </div>}
+      </div>, document.body)}
     </div>
   )
 }
