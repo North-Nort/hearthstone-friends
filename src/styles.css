@@ -448,3 +448,128 @@ footer span,footer span:last-child{color:#aeb8c4!important}
   .arena-minion>.minion-mana {width:31px !important;height:29px !important}
   .arena-minion.minion-expanded {transform:scale(2.7) !important}
 }
+
+
+/* Correct board cards: show the complete Hearthstone card face, without cropping. */
+.arena-minion {
+  box-sizing:border-box !important;
+  position:relative !important;
+  display:block !important;
+  width:118px !important;
+  height:177px !important;
+  min-height:177px !important;
+  flex:0 0 118px !important;
+  padding:0 !important;
+  overflow:visible !important;
+  border:0 !important;
+  border-radius:8px !important;
+  background:transparent !important;
+  box-shadow:0 3px 10px #0009;
+}
+.arena-minion>img {
+  position:absolute !important;
+  inset:0 !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:100% !important;
+  object-fit:contain !important;
+  border-radius:8px !important;
+}
+.arena-minion>.arena-minion-placeholder {
+  position:absolute !important;
+  inset:0 !important;
+  display:grid !important;
+  place-items:center !important;
+  width:100% !important;
+  height:100% !important;
+  border-radius:8px !important;
+  background:#7189a2 !important;
+}
+.arena-minion>span.minion-attack,
+.arena-minion>span.minion-health {
+  box-sizing:border-box !important;
+  position:absolute !important;
+  z-index:5 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:29px !important;
+  height:29px !important;
+  min-width:29px !important;
+  max-width:29px !important;
+  padding:0 !important;
+  margin:0 !important;
+  border:2px solid #f5e5bd !important;
+  border-radius:50% !important;
+  color:#fff !important;
+  font-family:'DM Sans',sans-serif !important;
+  font-size:14px !important;
+  font-weight:900 !important;
+  line-height:29px !important;
+  letter-spacing:0 !important;
+  text-align:center !important;
+  text-indent:0 !important;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 3px #000 !important;
+  box-shadow:0 2px 6px #000b !important;
+}
+.arena-minion>.minion-attack {
+  left:-7px !important;
+  bottom:-7px !important;
+  background:#e0ad25 !important;
+}
+.arena-minion>.minion-health {
+  right:-7px !important;
+  bottom:-7px !important;
+  background:#c92f3b !important;
+}
+.arena-minion-rows {
+  width:min(100%,1000px) !important;
+  min-height:410px !important;
+  grid-template-rows:minmax(177px,auto) 30px minmax(177px,auto) !important;
+  gap:8px !important;
+}
+.arena-minion-row {
+  min-height:177px !important;
+  gap:8px !important;
+  align-content:center !important;
+  justify-content:center !important;
+}
+.arena-minion.minion-expanded {
+  transform:scale(2.2) !important;
+}
+.arena-own-cards .arena-card-face .arena-card-cost {
+  border:0 !important;
+  border-radius:0 !important;
+  background:#285c9a !important;
+  clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%) !important;
+  box-shadow:none !important;
+}
+.arena-own-cards .arena-card-face .arena-card-cost::before,
+.arena-own-cards .arena-card-face .arena-card-cost::after {
+  content:none !important;
+}
+@media(max-width:900px) {
+  .arena-minion {
+    width:92px !important;
+    height:138px !important;
+    min-height:138px !important;
+    flex-basis:92px !important;
+  }
+  .arena-minion-rows {
+    min-height:326px !important;
+    grid-template-rows:minmax(138px,auto) 28px minmax(138px,auto) !important;
+  }
+  .arena-minion-row {min-height:138px !important;gap:6px !important}
+  .arena-minion>span.minion-attack,
+  .arena-minion>span.minion-health {
+    width:25px !important;
+    height:25px !important;
+    min-width:25px !important;
+    max-width:25px !important;
+    line-height:25px !important;
+    font-size:12px !important;
+  }
+  .arena-minion.minion-expanded {transform:scale(2.2) !important}
+}
