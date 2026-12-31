@@ -3,12 +3,12 @@
 // Важные игровые изменения выполняются серверными RPC Supabase, а не локально в браузере.
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const $ = (root, selector) => root.querySelector(selector);
+const $ = (selector, root) => root.querySelector(selector);
 
 export function initGame({ supabase, getCards, notify }) {
   const root = document.querySelector('#game-view');
   if (!root || !supabase) return;
-  let user = null, nickname = '', decks = [], selectedDeck = null, room = null, match = null, activeView = 'decks', busy = false;
+  let user = null, nickname = '', decks = [], room = null, match = null, activeView = 'decks', busy = false, pollHandle = null;
   const call = async (name, args = {}) => {
     const { data, error } = await supabase.rpc(name, args);
     if (error) throw error;
@@ -48,8 +48,7 @@ export function initGame({ supabase, getCards, notify }) {
   }
   function renderDecks() {
     const cards = getCards().filter(c => (c.card_type || 'Миньон') === 'Миньон');
-    $('#', root);
-    $('#game-content', root).innerHTML = `<div class="deck-layout">
+      $('#game-content', root).innerHTML = `<div class="deck-layout">
       <div class="game-panel"><div class="panel-title"><h3>Мои колоды</h3><button class="primary-btn" id="new-deck">＋ Новая колода</button></div>
       ${decks.length ? decks.map(d => `<article class="deck-row"><div><b>${esc(d.name)}</b><small>${esc(d.card_class)} · ${deckCount(d)}/30 карт</small></div><div><button class="small-btn" data-edit="${d.id}">Изменить</button><button class="small-btn" data-delete="${d.id}">Удалить</button></div></article>`).join('') : '<p class="muted">Колоды ещё не созданы.</p>'}</div>
       <div class="game-panel"><h3>Как устроена тестовая колода</h3><p class="muted">Ровно 30 карт. Для тестирования можно добавить до 30 копий одной карты. В матчах пока используются существа.</p></div></div>`;
@@ -121,8 +120,9 @@ export function initGame({ supabase, getCards, notify }) {
   async function act(name,args) { try { setBusy(true); match=await call(name,args); render(); } catch(e){showError(e)} finally{setBusy(false)} }
   function render() {
     shell();
+    if(pollHandle) clearInterval(pollHandle); pollHandle=null;
     if(activeView==='decks') renderDecks();
-    else if(activeView==='rooms') renderRooms();
+    else if(activeView==='rooms') { renderRooms(); if(room?.id) pollHandle=setInterval(async()=>{try{const next=await call('game_get_room',{p_room_id:room.id});if(next.status!==room.status){room=next;render()} }catch{}},2500); }
     else renderMatch();
   }
   async function init() {
