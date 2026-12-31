@@ -6,13 +6,13 @@ import ClassAssetsManager from './ClassAssetsManager'
 import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
 
-const classes = ['Самый обычный класс']
 const types = ['Существо', 'Заклинание', 'Оружие']
 const rarities = ['Обычная', 'Редкая', 'Эпическая', 'Легендарная']
-const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: 'Самый обычный класс', rarity: 'Обычная', card_text: '' }
+const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: classNames[0] || 'Самый обычный класс', rarity: 'Обычная', card_text: '' }
 
 function App() {
   const [cards, setCards] = useState<Card[]>([])
+  const [classNames, setClassNames] = useState<string[]>(['Самый обычный класс'])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [classFilter, setClassFilter] = useState('Все классы')
@@ -45,6 +45,9 @@ function App() {
   useEffect(() => {
     if (!supabase) { setLoading(false); return }
     loadCards()
+    supabase.from('class_assets').select('class_name').order('class_name').then(({ data }) => {
+      if (data?.length) setClassNames(data.map(item => item.class_name))
+    })
   }, [])
 
   const filtered = useMemo(() => cards.filter(card => {
@@ -102,7 +105,7 @@ function App() {
   }
   function openEdit(card: Card) {
     setEditing(card)
-    setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: 'Самый обычный класс', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
+    setForm({ name: card.name, mana: card.mana, attack: card.attack, health: card.health, card_type: card.card_type, tribe_school: card.tribe_school ?? '', card_class: card.card_class || classNames[0] || 'Самый обычный класс', rarity: card.rarity ?? 'Обычная', card_text: card.card_text ?? '' })
     setEffects(Array.isArray(card.effects) ? card.effects : [])
     setKeywords(Array.isArray(card.keywords) ? card.keywords : [])
     setImage(null); setError(''); setEditorOpen(true)
@@ -141,11 +144,11 @@ function App() {
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark"><Swords size={21}/></span><span>КАРТОТЕКА<small>МАСТЕРСКАЯ КАРТ</small></span></a>
       <nav><a className={!arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(false)}><BookOpen size={16}/> Библиотека</a><a className={decksOpen ? "nav-active" : ""} onClick={() => { setArenaOpen(false); setDecksOpen(true) }}><BookOpen size={16}/> Колоды</a><a className={arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(true)}><Swords size={16}/> Арена</a></nav>
-      <ClassAssetsManager />
+      <ClassAssetsManager onClassesChange={setClassNames} />
       <div className="account"><span className="public-label">ОБЩАЯ БИБЛИОТЕКА</span></div>
     </header>
 
-    <div className="arena-presence" style={{ display: arenaOpen ? 'block' : 'none' }}><Game cards={cards} selectedDeck={selectedDeck} onBack={() => setArenaOpen(false)} /></div>{!arenaOpen && (decksOpen ? <DeckBuilder cards={cards} deckIds={deckIds} onChange={updateDeck} onBack={() => setDecksOpen(false)} /> : <main className="main">
+    <div className="arena-presence" style={{ display: arenaOpen ? 'block' : 'none' }}><Game cards={cards} selectedDeck={selectedDeck} onBack={() => setArenaOpen(false)} /></div>{!arenaOpen && (decksOpen ? <DeckBuilder cards={cards} classNames={classNames} deckIds={deckIds} onChange={updateDeck} onBack={() => setDecksOpen(false)} /> : <main className="main">
       <section className="hero">
         <div><div className="eyebrow"><Sparkles size={14}/> ТВОРИ СВОЮ ИГРУ</div><h1>Библиотека <span>карт</span></h1><p>Создавай собственные карты, собирай коллекцию и готовься к сражениям.</p></div>
         <div className="hero-stat"><strong>{cards.length.toString().padStart(2, '0')}</strong><span>КАРТ В КОЛЛЕКЦИИ</span></div>
@@ -160,7 +163,7 @@ function App() {
       </section>
       <section className="filters">
         <span className="filter-label"><Filter size={15}/> ФИЛЬТРЫ</span>
-        <select value={classFilter} onChange={e => setClassFilter(e.target.value)}><option>Все классы</option>{classes.map(x => <option key={x}>{x}</option>)}</select>
+        <select value={classFilter} onChange={e => setClassFilter(e.target.value)}><option>Все классы</option>{classNames.map(x => <option key={x}>{x}</option>)}</select>
         <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}><option>Все типы</option>{types.map(x => <option key={x}>{x}</option>)}</select>
         <select value={rarityFilter} onChange={e => setRarityFilter(e.target.value)}><option>Любая редкость</option>{rarities.map(x => <option key={x}>{x}</option>)}</select>
         <span className="results">{filtered.length} карт</span>
@@ -190,7 +193,7 @@ function App() {
       </div>
       <div className="form-grid two">
         <label>Тип карты<select value={form.card_type} onChange={e => setForm({...form, card_type:e.target.value})}>{types.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Класс<select value={form.card_class} onChange={e => setForm({...form, card_class:e.target.value})}>{classes.map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Класс<select value={form.card_class} onChange={e => setForm({...form, card_class:e.target.value})}>{classNames.map(x=><option key={x}>{x}</option>)}</select></label>
         <label>Редкость<select value={form.rarity} onChange={e => setForm({...form, rarity:e.target.value})}>{rarities.map(x=><option key={x}>{x}</option>)}</select></label>
         <label>Раса / школа магии<input value={form.tribe_school} onChange={e => setForm({...form, tribe_school:e.target.value})} placeholder="Дракон, Огонь..."/></label>
       </div>
