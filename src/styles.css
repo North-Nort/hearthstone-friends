@@ -714,3 +714,7 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 
 /* Keep conditional effect settings hidden even though .field uses display:flex */
 .effect-action [hidden]{display:none!important}
+
+
+/* Highlight minions while a return-to-hand target is being selected. */
+.arena-minion.bounce-target{outline:3px solid #f0b44d;outline-offset:4px;filter:brightness(1.12);cursor:pointer;}
