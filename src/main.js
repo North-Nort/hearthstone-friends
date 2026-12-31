@@ -18,7 +18,7 @@ async function loadData(){
  if(shared){try{
   const [a,b]=await Promise.all([supabase.from('cards').select('*').order('created_at',{ascending:false}),supabase.from('card_classes').select('*').order('name')]);
   if(a.error)throw a.error;if(b.error)throw b.error;
-  cards=a.data||[];classes=[...baseClasses,...(b.data||[]).filter(x=>!baseClasses.some(d=>d.name===x.name))];
+  cards=a.data||[];classes=[...baseClasses.map(base=>(b.data||[]).find(row=>row.name===base.name)||base),...(b.data||[]).filter(row=>!baseClasses.some(base=>base.name===row.name))];
  }catch(e){dbError=e;shared=false;cards=localCards();classes=localClasses();notify('Ошибка общей базы: '+e.message);console.error(e)}}
  else{cards=localCards();classes=localClasses()}
  render();
