@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ImagePlus, Shield, Zap, Save, X, Plus, Trash2 } from 'lucide-react'
 import { supabase } from './supabase'
+import { cardImageUrl } from './utils'
 
 type Assets = {
   id: string
@@ -55,10 +56,6 @@ export default function ClassAssetsManager({ onClassesChange }: { onClassesChang
     setPortrait(null)
     setPowerImage(null)
     setMessage('')
-  }
-
-  function url(path: string | null) {
-    return path && supabase ? supabase.storage.from('card-art').getPublicUrl(path).data.publicUrl : ''
   }
 
   async function upload(file: File, label: string) {
@@ -162,8 +159,8 @@ export default function ClassAssetsManager({ onClassesChange }: { onClassesChang
           </div>
           <label>Название класса<input value={name} onChange={event => setName(event.target.value)} maxLength={60} /></label>
           <p className="class-assets-help">Оформление появится в матче у игрока, чья колода состоит из карт этого класса.</p>
-          <label className="class-asset-upload"><span><Shield size={18} /> Портрет класса</span><input type="file" accept="image/*" onChange={(event: ChangeEvent<HTMLInputElement>) => setPortrait(event.target.files?.[0] ?? null)} /><small>{portrait?.name || 'Выбери портрет (можно оставить прежний)'}</small>{url(assets.portrait_path) && <img src={url(assets.portrait_path)} alt="Портрет класса" />}</label>
-          <label className="class-asset-upload"><span><Zap size={18} /> Иллюстрация силы героя</span><input type="file" accept="image/*" onChange={(event: ChangeEvent<HTMLInputElement>) => setPowerImage(event.target.files?.[0] ?? null)} /><small>{powerImage?.name || 'Выбери иллюстрацию силы героя'}</small>{url(assets.hero_power_path) && <img src={url(assets.hero_power_path)} alt="Сила героя" />}</label>
+          <label className="class-asset-upload"><span><Shield size={18} /> Портрет класса</span><input type="file" accept="image/*" onChange={(event: ChangeEvent<HTMLInputElement>) => setPortrait(event.target.files?.[0] ?? null)} /><small>{portrait?.name || 'Выбери портрет (можно оставить прежний)'}</small>{cardImageUrl(assets.portrait_path) && <img src={cardImageUrl(assets.portrait_path)} alt="Портрет класса" />}</label>
+          <label className="class-asset-upload"><span><Zap size={18} /> Иллюстрация силы героя</span><input type="file" accept="image/*" onChange={(event: ChangeEvent<HTMLInputElement>) => setPowerImage(event.target.files?.[0] ?? null)} /><small>{powerImage?.name || 'Выбери иллюстрацию силы героя'}</small>{cardImageUrl(assets.hero_power_path) && <img src={cardImageUrl(assets.hero_power_path)} alt="Сила героя" />}</label>
           <label>Название силы героя<input value={assets.hero_power_name || ''} onChange={event => setAssets({ ...assets, hero_power_name: event.target.value })} maxLength={40} /></label>
           <label>Описание силы героя<input value={assets.hero_power_text || ''} onChange={event => setAssets({ ...assets, hero_power_text: event.target.value })} maxLength={120} /></label>
           {message && <div className={/сохран|создан|удалён/.test(message) ? 'notice success' : 'notice error'}>{message}</div>}
