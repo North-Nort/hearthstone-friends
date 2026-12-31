@@ -99,7 +99,7 @@ function runArenaDestroyEffect(owner,effect,sourceMinion,context={}){
  eligible.forEach(item=>item.minion.instanceId||=crypto.randomUUID());
  arenaGame.pendingDestroy={playerId:owner.id,side,conditions:Array.isArray(effect.conditions)?effect.conditions:[],sourceName:sourceMinion?.name||'Эффект',sourceTrigger:context.sourceTrigger||'',sourceMinionId:sourceMinion?.instanceId||null};
  arenaGame.message=owner.name+' выбирает существо для уничтожения.';
- recordArenaEvent((context.sourceTrigger==='battlecry'?'Боевой клич «'+(sourceMinion?.name||'существо')+'»: ':'')+owner.name+' должен выбрать существо для уничтожения.');
+ recordArenaEvent(arenaEffectPrefix(context,sourceMinion?.name||'существо')+owner.name+' должен выбрать существо для уничтожения.');
 }
 function freezeArenaMinion(minion){if(!minion||minion.frozen)return false;minion.frozen=true;minion.frozenAtTurn=arenaGame.turn;return true}
 function runArenaFreezeEffect(owner,effect,sourceMinion,context={}){if(!arenaGame||!owner||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze||arenaGame.pendingBuff)return;const enemy=arenaGame.players.find(p=>p.id!==owner.id),mode=effect.mode||'selected',all=[...(owner.board||[]).map(minion=>({player:owner,minion})),...(enemy?.board||[]).map(minion=>({player:enemy,minion}))];if(mode==='all_minions'){all.forEach(x=>freezeArenaMinion(x.minion));recordArenaEvent('Заморожены все существа на поле.');return}if(mode==='all_enemies'){(enemy?.board||[]).forEach(freezeArenaMinion);recordArenaEvent('Заморожены все существа противника.');return}const eligible=all.filter(x=>!x.minion.stealthed&&!x.minion.frozen);const count=Math.min(eligible.length,Math.max(1,Math.min(14,Math.floor(Number(effect.count)||1))));if(!count){recordArenaEvent('Заморозка: нет доступных целей.');return}if(mode==='random'){for(let i=0;i<count;i++){const n=Math.floor(Math.random()*eligible.length),[target]=eligible.splice(n,1);freezeArenaMinion(target.minion)}recordArenaEvent('Случайно заморожено существ: '+count+'.');return}arenaGame.pendingFreeze={playerId:owner.id,count,selected:[]};arenaGame.message=owner.name+' выбирает существ для заморозки.';recordArenaEvent(owner.name+' выбирает '+count+' '+plural(count,'существо','существа','существ')+' для заморозки.')}
@@ -150,7 +150,7 @@ function runArenaBuffEffect(owner,sourceMinion,effect,context={}){
  if(!eligible.length){recordArenaEvent('Усиление: нет другого доступного вашего существа.');return}
  arenaGame.pendingBuff={playerId:owner.id,sourceInstanceId:sourceMinion.instanceId,sourceName:sourceMinion.name,effect:{...effect},sourceTrigger:context.sourceTrigger||''};
  arenaGame.message=owner.name+' выбирает другое своё существо для усиления.';
- recordArenaEvent((context.sourceTrigger==='battlecry'?'Боевой клич «'+sourceMinion.name+'»: ':'')+owner.name+' должен выбрать другое своё существо для усиления.');
+ recordArenaEvent(arenaEffectPrefix(context,sourceMinion.name)+owner.name+' должен выбрать другое своё существо для усиления.');
 }
 function applyArenaBuffTarget(playerId,instanceId){
  const pending=arenaGame?.pendingBuff;if(!pending||pending.playerId!==playerId)return false;
@@ -160,6 +160,7 @@ function applyArenaBuffTarget(playerId,instanceId){
  applyArenaBuffToMinion(owner,target,pending.effect,{sourceTrigger:pending.sourceTrigger,sourceMinion:source});
  arenaGame.pendingBuff=null;arenaGame.message='«'+target.name+'» усилено.';return true;
 }
+function arenaEffectPrefix(context={},sourceName='существо'){if(context.sourceMinion?.card_type==='Заклинание')return '';if(context.sourceTrigger==='deathrattle')return 'Предсмертный хрип «'+(context.sourceMinion?.name||sourceName)+'»: ';if(context.sourceTrigger==='battlecry')return 'Боевой клич «'+(context.sourceMinion?.name||sourceName)+'»: ';return ''}
 function runArenaMinionTrigger(owner,minion,trigger,depth=0,context={remaining:100}){
  if(!arenaGame||depth>20||!owner||!minion||context.remaining<=0)return;
  context.remaining--;
@@ -189,7 +190,7 @@ function runArenaDrawEffect(owner,effect,depth=0,context={remaining:100}){
    if(!Array.isArray(player.deck)||!player.deck.length){
     player.fatigue=(Number(player.fatigue)||0)+1;const damage=player.fatigue;
     player.heroHealth=(Number(player.heroHealth)||0)-damage;
-    recordArenaEvent((context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+(context.sourceMinion?.name||'существо')+'»: ':'')+player.name+' получает '+damage+' урона от усталости.');
+    recordArenaEvent(arenaEffectPrefix(context,'существо')+player.name+' получает '+damage+' урона от усталости.');
     if(player.heroHealth<=0){const winner=arenaGame.players.find(p=>p.id!==player.id);arenaGame.winnerId=winner?.id||null;recordArenaEvent((winner?.name||'Противник')+' побеждает: '+player.name+' погибает от усталости.');break}
     continue;
    }
@@ -211,7 +212,7 @@ function runArenaBounceEffect(owner,sourceMinion,context={}){
  if((owner.hand||[]).length>=10){recordArenaEvent('Возвращение в руку: рука '+owner.name+' заполнена.');return}
  arenaGame.pendingBounce={playerId:owner.id,sourceName:sourceMinion?.name||'Эффект'};
  arenaGame.message=owner.name+' выбирает своё существо для возвращения в руку.';
- recordArenaEvent((context.sourceTrigger==='battlecry'?'Боевой клич «'+(sourceMinion?.name||'существо')+'»: ':'')+owner.name+' должен выбрать своё существо для возвращения в руку.');
+ recordArenaEvent(arenaEffectPrefix(context,sourceMinion?.name||'существо')+owner.name+' должен выбрать своё существо для возвращения в руку.');
 }
 function applyArenaBounce(playerId,instanceId){
  if(!arenaGame||arenaGame.winnerId)return false;
@@ -518,7 +519,7 @@ function openCard(card=null){
 async function saveCard(e){
  e.preventDefault();const form=e.target,f=new FormData(form),submit=form.querySelector('[type=submit]');submit.disabled=true;submit.textContent='Сохраняю…';
  try{
-  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),keywords:(()=>{const values=Array.from(f.getAll('keywords')).filter(value=>value!=='spell_damage');if(values.includes('spell_damage'))values.push('spell_damage:'+Math.max(1,Math.min(99,Math.floor(Number(f.get('spell_damage_amount'))||1))));return values})(),tradeable:Array.from(f.getAll('keywords')).includes('tradeable'),effect:['Миньон','Заклинание'].includes(f.get('card_type'))?(f.get('card_type')==='Миньон'&&Array.from(f.getAll('keywords')).includes('forge')?{normal:serializeEffectGroups(form.querySelector('#effect-groups')),forged:serializeEffectGroups(form.querySelector('#forged-effect-groups'))}:serializeEffectGroups(form.querySelector('#effect-groups'))):null};
+  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),keywords:(()=>{const selected=Array.from(f.getAll('keywords'));const values=selected.filter(value=>value!=='spell_damage');if(selected.includes('spell_damage'))values.push('spell_damage:'+Math.max(1,Math.min(99,Math.floor(Number(f.get('spell_damage_amount'))||1))));return values})(),tradeable:Array.from(f.getAll('keywords')).includes('tradeable'),effect:['Миньон','Заклинание'].includes(f.get('card_type'))?(f.get('card_type')==='Миньон'&&Array.from(f.getAll('keywords')).includes('forge')?{normal:serializeEffectGroups(form.querySelector('#effect-groups')),forged:serializeEffectGroups(form.querySelector('#forged-effect-groups'))}:serializeEffectGroups(form.querySelector('#effect-groups'))):null};
   if(!data.name)throw new Error('Укажи название карты.');
   const art=await uploadImage(f.get('art'),'cards');
   const existingCard=editingId?cards.find(c=>String(c.id)===String(editingId)):null;
