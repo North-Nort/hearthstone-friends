@@ -12,6 +12,7 @@ export const EFFECT_TYPES = [
   { id: 'draw', label: 'Взятие карты' },
   { id: 'armor', label: 'Получение брони' },
   { id: 'bounce', label: 'Возвращение выбранного существа в руку' },
+  { id: 'destroy', label: 'Уничтожение существа по условиям' },
 ];
 
 export const DAMAGE_TARGETS = [
