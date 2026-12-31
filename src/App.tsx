@@ -82,6 +82,8 @@ function App() {
       setForm({
         name: importedName,
         mana: Number(raw.Cost?.Value ?? raw.mana ?? 0),
+        mana_discount_per_count: Number(raw.mana_discount_per_count) || 0,
+        mana_discount_condition: raw.mana_discount_condition === 'hand' || raw.mana_discount_condition === 'friendly_minions' || raw.mana_discount_condition === 'deck' || raw.mana_discount_condition === 'all_minions' ? raw.mana_discount_condition : 'all_minions',
         attack: Number(raw.Attack ?? raw.attack ?? 0),
         health: Number(raw.Health ?? raw.health ?? 0),
         card_type: typeMap[rawType] ?? 'Существо',
