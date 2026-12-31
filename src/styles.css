@@ -775,3 +775,26 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 @media(max-width:520px){.buff-keyword-list{grid-template-columns:1fr}}
 
 .arena-minion.buff-target{outline:3px solid #79c98a;outline-offset:4px;filter:brightness(1.13);cursor:pointer}
+
+
+/* Spell damage value: give the numeric field enough room for two digits. */
+.spell-damage-keyword .spell-damage-amount{
+  display:block;
+  width:84px!important;
+  min-width:84px;
+  height:32px!important;
+  margin-top:6px;
+  padding:4px 8px;
+  box-sizing:border-box;
+  border:1px solid #a88b57;
+  border-radius:6px;
+  background:#171b1c;
+  color:#fff0cf;
+  font:600 14px/1.2 'DM Sans',sans-serif;
+  text-align:center;
+  flex:0 0 84px;
+}
+.spell-damage-keyword .spell-damage-amount:focus{
+  outline:2px solid #d9b45f;
+  outline-offset:1px;
+}
