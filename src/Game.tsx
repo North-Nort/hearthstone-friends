@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import type { Card } from './types'
 import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-react'
 
-type Unit = { instanceId: string; card: Card; attack: number; health: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
+type Unit = { instanceId: string; card: Card; attack: number; health: number; canAttack: boolean; canAttackHero: boolean }
 type ClassAssets = { id: string; class_name: string; portrait_path: string | null; hero_power_path: string | null; hero_power_name: string | null; hero_power_text: string | null }
 type PlayerState = { id: string; name: string; health: number; armor?: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null; discover?: { playerIndex: 0 | 1; options: Card[]; sourceCardName: string } | null; targeting?: { ownerIndex: 0 | 1; effect: NonNullable<Card['effects']>[number]; sourceCardName: string; phase?: 'transform_target' | 'transform_copy'; transformTargetId?: string } | null }
@@ -12,24 +12,10 @@ function dealHeroDamage(player: PlayerState, amount: number) {
   player.health = Math.max(0, player.health - Math.max(0, amount))
 }
 function dealUnitDamage(unit: Unit, amount: number) {
-  if (amount <= 0) return false
-  unit.health -= amount
-  return true
+  if (amount > 0) unit.health -= amount
 }
 function effectiveManaCost(card: Card) {
   return Math.max(0, Number(card.mana) || 0)
-}
-function refreshAuras(_state: GameState) {
-  // Дополнительные механики временно отключены в тестовом режиме.
-}
-function resolveCardEffects(
-  _state: GameState,
-  _ownerIndex: 0 | 1,
-  _card: Card,
-  _trigger: 'on_play' | 'on_damage' | 'deathrattle',
-  _sourceInstanceId?: string
-) {
-  // Эффекты карт временно отключены: тестируем только базовые характеристики существ.
 }
 type Room = { id: string; room_code: string; player1_id: string; player2_id: string | null; player1_name: string; player2_name: string | null; player1_deck: string[] | null; player2_deck: string[] | null; status: string; game_state: GameState | null }
 
@@ -51,10 +37,10 @@ function makeInitialState(ids: [string, string], names: [string, string], chosen
   const decks: [Card[], Card[]] = [shuffle(chosenDecks[0]), shuffle(chosenDecks[1])]
   const makePlayer = (i: 0 | 1): PlayerState => ({
     id: ids[i], name: names[i], health: 30, armor: 0, mana: 1, maxMana: 1,
-    hand: decks[i].splice(0, 3), board: [], heroPowerUsed: false
+    hand: decks[i].splice(0, 3), board: []
   })
   const players: [PlayerState, PlayerState] = [makePlayer(0), makePlayer(1)]
-  return { players, decks: [decks[0], decks[1]], turn: 0, turnNumber: 1, winner: null, discover: null }
+  return { players, decks: [decks[0], decks[1]], turn: 0, turnNumber: 1, winner: null }
 }
 function code() { return Math.random().toString(36).slice(2, 8).toUpperCase() }
 function cardImageUrl(path: string | null) { return path && supabase ? supabase.storage.from('card-art').getPublicUrl(path).data.publicUrl : '' }
@@ -147,7 +133,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
   }
 
   async function playCard(card: Card) {
-    if (!game || !mine || !isMyTurn || !room || game.discover || game.targeting) return
+    if (!game || !mine || !isMyTurn || !room) return
     if (card.card_type !== 'Существо') { setMessage('В тестовом режиме доступны только существа.'); return }
     const manaCost = effectiveManaCost(card)
     if (manaCost > mine.mana) { setMessage('Недостаточно маны.'); return }
@@ -161,16 +147,15 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (card.card_type === 'Существо') {
       if (player.board.length >= 7) { setMessage('На поле может быть не больше 7 существ.'); return }
       summonedInstanceId = crypto.randomUUID()
-      player.board.push({ instanceId: summonedInstanceId, card: { ...card }, attack: card.attack, health: card.health, canAttack: false, canAttackHero: true, divineShield: false })
+      player.board.push({ instanceId: summonedInstanceId, card: { ...card }, attack: card.attack, health: card.health, canAttack: false, canAttackHero: true })
     }
     setMessage('')
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
-    refreshAuras(next)
     await publish(next)
   }
 
   async function attack(target: 'hero' | string, attackerId: string) {
-    if (!game || !isMyTurn || game.discover || game.targeting) return
+    if (!game || !isMyTurn) return
     const next = structuredClone(game)
     const attacker = next.players[myPlayerIndex].board.find(u => u.instanceId === attackerId)
     if (!attacker || !attacker.canAttack) return
@@ -193,7 +178,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     await publish(next)
   }
 
-  async function useHeroPower() {
+undefined
     if (!game || !mine || !isMyTurn || !room || game.discover || game.targeting) return
     if (mine.heroPowerUsed) { setMessage('Сила героя уже использована в этом ходу.'); return }
     if (mine.mana < 3) { setMessage('Для силы героя нужно 3 маны.'); return }
@@ -214,7 +199,6 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     const p = next.players[nextIndex]
     p.maxMana = Math.min(10, Math.ceil((next.turnNumber + 1) / 2))
     p.mana = p.maxMana
-    p.heroPowerUsed = false
     const drawn = next.decks[nextIndex].shift()
     if (drawn) p.hand.push(drawn)
     p.board = p.board.map(u => ({ ...u, canAttack: true, canAttackHero: true }))
@@ -265,11 +249,11 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       </div>
       {selected && <div className="attack-hint">Выбери существо соперника или нажми «Атаковать героя».</div>}
       <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
-      <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} title={c.name} aria-label={`Сыграть карту: ${c.name}. Стоимость ${effectiveManaCost(c)} маны`} className={`hand-card image-hand-card ${effectiveManaCost(c) <= mine.mana && isMyTurn && c.card_type === 'Существо' ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || c.card_type !== 'Существо' || !!game.discover || !!game.targeting || effectiveManaCost(c) > mine.mana}>{cardImageUrl(c.image_path) ? <img src={cardImageUrl(c.image_path)} alt="" /> : <span className="image-card-fallback">{c.name}</span>}<span className="card-mana-overlay">{effectiveManaCost(c, game, myPlayerIndex)}</span>{c.card_type === 'Существо' && <><span className="card-attack-overlay">{c.current_attack ?? c.attack}</span><span className="card-health-overlay">{c.current_health ?? c.health}</span></>}</button>)}</div>
+      <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} title={c.name} aria-label={`Сыграть карту: ${c.name}. Стоимость ${effectiveManaCost(c)} маны`} className={`hand-card image-hand-card ${effectiveManaCost(c) <= mine.mana && isMyTurn && c.card_type === 'Существо' ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || c.card_type !== 'Существо' || effectiveManaCost(c) > mine.mana}>{cardImageUrl(c.image_path) ? <img src={cardImageUrl(c.image_path)} alt="" /> : <span className="image-card-fallback">{c.name}</span>}<span className="card-mana-overlay">{effectiveManaCost(c)}</span>{c.card_type === 'Существо' && <><span className="card-attack-overlay">{c.current_attack ?? c.attack}</span><span className="card-health-overlay">{c.current_health ?? c.health}</span></>}</button>)}</div>
       <div className="battle-controls">
 
-        <button className="secondary-button" disabled={!selected || !isMyTurn || !!game.discover || !!game.targeting} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
-        <button className="primary-button" disabled={!isMyTurn || !!game.discover || !!game.targeting || game.winner !== null} onClick={endTurn}>Завершить ход</button>
+        <button className="secondary-button" disabled={!selected || !isMyTurn} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
+        <button className="primary-button" disabled={!isMyTurn || game.winner !== null} onClick={endTurn}>Завершить ход</button>
       </div>
       {game.winner !== null && <div className="winner-panel"><h2>{game.winner === myIndex ? 'Победа!' : 'Поражение'}</h2><p>Матч завершён.</p><button className="secondary-button" onClick={() => { setRoom(null); setGame(null) }}>Выйти из матча</button></div>}
     </section>}
