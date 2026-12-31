@@ -23,6 +23,9 @@ create table public.cards (
 alter table public.cards add column if not exists effect jsonb;
 -- Свойство обмена карты (Tradeable)
 alter table public.cards add column if not exists tradeable boolean not null default false;
+-- Ключевые слова миньона: tradeable, divine_shield, rush, taunt.
+alter table public.cards add column if not exists keywords jsonb not null default '[]'::jsonb;
+update public.cards set keywords = keywords || '["tradeable"]'::jsonb where tradeable = true and not (keywords ? 'tradeable');
 
 -- Пользовательские классы с портретом и изображением способности
 create table public.card_classes (
