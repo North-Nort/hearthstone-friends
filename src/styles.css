@@ -718,3 +718,9 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 
 /* Highlight minions while a return-to-hand target is being selected. */
 .arena-minion.bounce-target{outline:3px solid #f0b44d;outline-offset:4px;filter:brightness(1.12);cursor:pointer;}
+
+
+/* Tradeable card editor option and arena affordance. */
+.tradeable-option{display:flex;flex-direction:row;align-items:center;gap:10px;}
+.tradeable-option input[type="checkbox"]{width:17px!important;height:17px;accent-color:#d89a43;}
+.arena-card-tradeable{outline:2px solid rgba(226,170,82,.75);outline-offset:2px;}
