@@ -24,3 +24,22 @@
 #arena-view .arena-message{color:#aeb9b3}
 #arena-view .secondary-btn{border-color:#68736d;color:#d0d8d3}
 #arena-view .secondary-btn:hover{border-color:#a2b0a8;color:#f0f4f1}
+
+
+/* Игровая арена: колоды и счётчики */
+.arena-game{display:grid;gap:14px;margin:22px auto;max-width:1000px}
+.arena-player-zone{padding:16px;border:1px solid #59635f;border-radius:12px;background:linear-gradient(145deg,#303735,#242a28)}
+.arena-player-zone.turn-active{border-color:#aebbb4;box-shadow:0 0 0 1px #aebbb433}
+.arena-player-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:#e3e9e5;font-size:13px}
+.arena-player-head>b{font:600 19px Literata,serif;margin-right:auto}
+.arena-player-head span{font-size:11px;color:#b7c1bb}
+.arena-player-head strong{display:inline-grid;place-items:center;min-width:28px;height:28px;margin-left:5px;padding:0 7px;border:1px solid #78847d;border-radius:50%;color:#f0f3f1;font-size:13px}
+.arena-hand{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px;min-height:100px}
+.arena-hand-card{width:88px;min-width:88px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px;border:1px solid #727e77;border-radius:7px;background:#202624;color:#e6ece8;text-align:center}
+.arena-hand-card img{width:52px;height:55px;object-fit:cover;border-radius:4px}
+.arena-hand-card b{font-size:10px;line-height:1.25}
+.arena-hand-card small{font-size:9px;color:#b8c3bc}
+.arena-turn-panel{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:15px;border:1px solid #59635f;border-radius:10px;background:#252c29;color:#dbe2dd;font-size:12px}
+.arena-turn-panel .primary-btn{padding:10px 16px}
+.arena-turn-panel button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:560px){.arena-player-zone{padding:12px}.arena-player-head{gap:10px}.arena-player-head>b{width:100%}.arena-turn-panel{gap:10px}}
