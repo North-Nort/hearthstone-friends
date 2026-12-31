@@ -137,8 +137,14 @@ function applyArenaBuffToMinion(owner,minion,effect,context={}){
 function runArenaBuffEffect(owner,sourceMinion,effect,context={}){
  if(!arenaGame||!owner||!sourceMinion||arenaGame.pendingBuff)return;
  const board=owner.board||[],mode=effect.target||'self',index=board.findIndex(m=>m.instanceId===sourceMinion.instanceId);
- if(mode==='self'){applyArenaBuffToMinion(owner,sourceMinion,effect,context);return}
  if(mode==='all_friendly'){board.slice().forEach(m=>applyArenaBuffToMinion(owner,m,effect,context));return}
+ if(sourceMinion.card_type==='Заклинание'){
+  if(!board.some(m=>!m.stealthed)){recordArenaEvent('Усиление: нет доступных дружественных существ.');return}
+  arenaGame.pendingBuff={playerId:owner.id,sourceInstanceId:null,sourceIsSpell:true,sourceName:sourceMinion.name,effect:{...effect},sourceTrigger:context.sourceTrigger||''};
+  arenaGame.message=owner.name+' выбирает существо для усиления.';
+  recordArenaEvent(owner.name+' выбирает дружественное существо для усиления заклинанием.');return;
+ }
+ if(mode==='self'){applyArenaBuffToMinion(owner,sourceMinion,effect,context);return}
  if(mode==='adjacent'){const targets=[board[index-1],board[index+1]].filter(Boolean);if(!targets.length){recordArenaEvent('Усиление: рядом нет ваших существ.');return}targets.forEach(m=>applyArenaBuffToMinion(owner,m,effect,context));return}
  const eligible=board.filter(m=>m.instanceId!==sourceMinion.instanceId&&!m.stealthed);
  if(!eligible.length){recordArenaEvent('Усиление: нет другого доступного вашего существа.');return}
@@ -148,8 +154,8 @@ function runArenaBuffEffect(owner,sourceMinion,effect,context={}){
 }
 function applyArenaBuffTarget(playerId,instanceId){
  const pending=arenaGame?.pendingBuff;if(!pending||pending.playerId!==playerId)return false;
- const owner=arenaGame.players.find(p=>p.id===playerId),source=(owner?.board||[]).find(m=>m.instanceId===pending.sourceInstanceId);
- const target=(owner?.board||[]).find(m=>m.instanceId===instanceId&&!m.stealthed&&m.instanceId!==pending.sourceInstanceId);
+ const owner=arenaGame.players.find(p=>p.id===playerId),source=pending.sourceIsSpell?{name:pending.sourceName,card_type:'Заклинание'}:(owner?.board||[]).find(m=>m.instanceId===pending.sourceInstanceId);
+ const target=(owner?.board||[]).find(m=>m.instanceId===instanceId&&!m.stealthed&&(!pending.sourceInstanceId||m.instanceId!==pending.sourceInstanceId));
  if(!source||!target)return false;
  applyArenaBuffToMinion(owner,target,pending.effect,{sourceTrigger:pending.sourceTrigger,sourceMinion:source});
  arenaGame.pendingBuff=null;arenaGame.message='«'+target.name+'» усилено.';return true;
@@ -286,7 +292,7 @@ function applyArenaCard(playerId,handIndex){
  if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff)return false;
  const card=player.hand[handIndex];if(!card)return false;
  const isCoin=card.id==='coin';
- if(card.card_type!=='Миньон'&&!isCoin){arenaGame.message='Карта «'+card.name+'» пока не поддерживается и не может быть разыграна.';if(playerId===arenaPlayerId)notify(arenaGame.message);return false}
+ if(!['Миньон','Заклинание'].includes(card.card_type)&&!isCoin){arenaGame.message='Карта «'+card.name+'» пока не поддерживается и не может быть разыграна.';if(playerId===arenaPlayerId)notify(arenaGame.message);return false}
  if(card.card_type==='Миньон'&&(!Number.isFinite(Number(card.health))||Number(card.health)<=0))return false;
  if(card.card_type==='Миньон'&&(player.board||[]).length>=7){if(playerId===arenaPlayerId)notify('На столе уже 7 существ.');return false}
  if(player.hand.length>10)return false;
@@ -300,6 +306,11 @@ function applyArenaCard(playerId,handIndex){
   arenaGame.message=player.name+' разыгрывает '+card.name+'. Существо сможет атаковать со следующего хода.';
   recordArenaEvent(player.name+' разыгрывает миньона «'+card.name+'» ('+summoned.attack+'/'+summoned.health+').');
   runArenaMinionTrigger(player,summoned,'battlecry');
+ }else if(card.card_type==='Заклинание'){
+  arenaGame.visualEvent={id:crypto.randomUUID(),type:'spell',playerId};
+  arenaGame.message=player.name+' разыгрывает заклинание «'+card.name+'».';
+  recordArenaEvent(player.name+' разыгрывает заклинание «'+card.name+'».');
+  runArenaMinionTrigger(player,card,'battlecry');
  }else if(isCoin){player.mana=Math.min(player.maxMana+1,player.mana+1);arenaGame.message=player.name+' использует Монетку.';recordArenaEvent(player.name+' использует Монетку и получает временную ману.')}
  return true;
 }
@@ -408,10 +419,11 @@ function importHearthcardsJson(raw,form){
 function cardEffectConfig(card){const value=card?.effect;return normalizeCardEffects(Array.isArray(value)?value:(value&&typeof value==='object'&&Array.isArray(value.normal)?{effect:value.normal}:card))}
 function cardForgedEffectConfig(card){const value=card?.effect;return normalizeCardEffects(value&&typeof value==='object'&&!Array.isArray(value)?{effect:value.forged||[]}:[])}
 function serializeEffectGroups(list){return Array.from(list.querySelectorAll('.effect-trigger-group')).map(group=>({trigger:group.querySelector('[data-effect-trigger]').value,effects:Array.from(group.querySelectorAll('.effect-action')).map(action=>{const type=action.querySelector('[data-effect-type]').value,amount=Math.max(0,Number(action.querySelector('[data-effect-amount]')?.value)||0);if(type==='draw')return {type,amount,who:action.querySelector('[data-effect-who]').value,cardType:action.querySelector('[data-effect-card-type]').value};if(type==='armor')return {type,amount,who:action.querySelector('[data-effect-armor-who]').value};if(type==='bounce')return {type};if(type==='freeze')return {type,mode:action.querySelector('[data-freeze-mode]').value,count:Math.max(1,Math.min(14,Number(action.querySelector('[data-freeze-count]')?.value)||1))};if(type==='destroy')return {type,side:action.querySelector('[data-destroy-side]').value,conditions:Array.from(action.querySelectorAll('[data-destroy-condition]')).map(row=>({field:row.querySelector('[data-destroy-field]').value,operator:row.querySelector('[data-destroy-operator]').value,value:row.querySelector('[data-destroy-value]').value.trim()})).filter(condition=>condition.value!=='')};if(type==='buff')return {type,target:action.querySelector('[data-buff-target]').value,stat:action.querySelector('[data-buff-stat]').value,scaling:action.querySelector('[data-buff-scaling]').value,amount:Math.max(0,Number(action.querySelector('[data-buff-amount]').value)||0),keywords:Array.from(action.querySelectorAll('[data-buff-keyword]:checked')).map(input=>input.value)};return {type,scaling:action.querySelector('[data-effect-scaling]').value,amount,target:action.querySelector('[data-effect-target]').value}})})).filter(group=>group.trigger&&group.effects.length)}
-function effectGroupMarkup(group,index){
+function effectGroupMarkup(group,index,isSpell=false){
  const triggerOptions='<option value="">Выбери триггер</option>'+EFFECT_TRIGGERS.map(item=>'<option value="'+item.id+'" '+(group.trigger===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
  const actions=Array.isArray(group.effects)?group.effects:[];
- return '<section class="effect-trigger-group" data-effect-group="'+index+'"><div class="effect-trigger-head"><label class="field">Триггер<select data-effect-trigger>'+triggerOptions+'</select></label><button type="button" class="effect-remove-btn" data-remove-trigger aria-label="Удалить триггер">×</button></div><div class="effect-actions">'+actions.map((action,actionIndex)=>effectActionMarkup(action,actionIndex)).join('')+'</div><button type="button" class="effect-add-action" data-add-effect>+ Добавить эффект</button></section>';
+ const triggerControl=isSpell?'<div class="spell-effect-trigger"><b>При розыгрыше заклинания</b><input type="hidden" data-effect-trigger value="battlecry"></div>':'<label class="field">Триггер<select data-effect-trigger>'+triggerOptions+'</select></label><button type="button" class="effect-remove-btn" data-remove-trigger aria-label="Удалить триггер">×</button>';
+ return '<section class="effect-trigger-group" data-effect-group="'+index+'"><div class="effect-trigger-head">'+triggerControl+'</div><div class="effect-actions">'+actions.map((action,actionIndex)=>effectActionMarkup(action,actionIndex)).join('')+'</div><button type="button" class="effect-add-action" data-add-effect>+ Добавить эффект</button></section>';
 }
 function destroyConditionMarkup(condition={},index=0){
  const fields=[['name','Название'],['card_type','Тип карты'],['school_race','Раса / школа'],['card_class','Класс'],['attack','Атака'],['health','Здоровье'],['cost','Стоимость'],['description','Текст карты']];
@@ -476,8 +488,8 @@ function openCard(card=null){
    if(amountLabel)amountLabel.textContent=draw?'Количество карт':armor?'Количество брони':'Количество урона';
    action.querySelector('[data-effect-amount-wrap]')?.toggleAttribute('hidden',!['damage','draw','armor'].includes(type));
   };
-  const renderGroups=()=>{targetList.innerHTML=groups.map(effectGroupMarkup).join('');targetList.querySelectorAll('.effect-action').forEach(syncEffectActionFields)};
-  addButton.onclick=()=>{groups.push({trigger:'',effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});renderGroups()};
+  const renderGroups=()=>{const isSpell=type.value==='Заклинание';targetList.innerHTML=groups.map((group,index)=>effectGroupMarkup(isSpell?{...group,trigger:'battlecry'}:group,index,isSpell)).join('');targetList.querySelectorAll('.effect-action').forEach(syncEffectActionFields)};
+  addButton.onclick=()=>{groups.push({trigger:type.value==='Заклинание'?'battlecry':'',effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});renderGroups()};
   targetList.addEventListener('change',event=>{
    if(event.target.matches('[data-effect-type]')||event.target.matches('[data-freeze-mode]'))syncEffectActionFields(event.target.closest('.effect-action'));
    if(event.target.matches('[data-destroy-field]')){const row=event.target.closest('[data-destroy-condition]'),operator=row.querySelector('[data-destroy-operator]'),numeric=['attack','health','cost'].includes(event.target.value),options=numeric?[['eq','='],['ne','≠'],['gt','>'],['gte','≥'],['lt','<'],['lte','≤']]:[['eq','='],['ne','≠'],['contains','содержит']];operator.innerHTML=options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')}
@@ -497,12 +509,12 @@ function openCard(card=null){
  setupEffectEditor(forgedList,forgedEffectGroups,$('#add-forged-effect-trigger'));
  const forgeCheckbox=form.querySelector('[name="keywords"][value="forge"]');
  forgeCheckbox?.addEventListener('change',()=>{if(forgedEditor)forgedEditor.hidden=!forgeCheckbox.checked});
- const keywordEditor=form.querySelector('#card-keywords');const toggle=()=>{editor.hidden=type.value!=='Миньон';if(keywordEditor)keywordEditor.hidden=type.value!=='Миньон';if(forgedEditor)forgedEditor.hidden=type.value!=='Миньон'||!forgeCheckbox?.checked};type.addEventListener('change',toggle);toggle();
+ const keywordEditor=form.querySelector('#card-keywords');const effectTitle=editor.querySelector('.effect-editor-head b'),effectNote=editor.querySelector('.effect-editor-note');const toggle=()=>{const isMinion=type.value==='Миньон',isSpell=type.value==='Заклинание';editor.hidden=!isMinion&&!isSpell;if(keywordEditor)keywordEditor.hidden=!isMinion;if(forgedEditor)forgedEditor.hidden=!isMinion||!forgeCheckbox?.checked;if(effectTitle)effectTitle.textContent=isSpell?'Эффект заклинания':'Обычный эффект';if(effectNote)effectNote.textContent=isSpell?'Все действия выполняются при розыгрыше заклинания. Триггеры существ здесь не используются.':'Триггер определяет, когда срабатывает эффект. Настройки ниже зависят от выбранного действия.';renderGroups();if(forgedList)forgedList.innerHTML=forgedEffectGroups.map((group,index)=>effectGroupMarkup(group,index,false)).join('')};type.addEventListener('change',toggle);toggle();
 }
 async function saveCard(e){
  e.preventDefault();const form=e.target,f=new FormData(form),submit=form.querySelector('[type=submit]');submit.disabled=true;submit.textContent='Сохраняю…';
  try{
-  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),keywords:Array.from(f.getAll('keywords')),tradeable:Array.from(f.getAll('keywords')).includes('tradeable'),effect:f.get('card_type')==='Миньон'?(Array.from(f.getAll('keywords')).includes('forge')?{normal:serializeEffectGroups(form.querySelector('#effect-groups')),forged:serializeEffectGroups(form.querySelector('#forged-effect-groups'))}:serializeEffectGroups(form.querySelector('#effect-groups'))):null};
+  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),keywords:Array.from(f.getAll('keywords')),tradeable:Array.from(f.getAll('keywords')).includes('tradeable'),effect:['Миньон','Заклинание'].includes(f.get('card_type'))?(f.get('card_type')==='Миньон'&&Array.from(f.getAll('keywords')).includes('forge')?{normal:serializeEffectGroups(form.querySelector('#effect-groups')),forged:serializeEffectGroups(form.querySelector('#forged-effect-groups'))}:serializeEffectGroups(form.querySelector('#effect-groups'))):null};
   if(!data.name)throw new Error('Укажи название карты.');
   const art=await uploadImage(f.get('art'),'cards');
   const existingCard=editingId?cards.find(c=>String(c.id)===String(editingId)):null;
