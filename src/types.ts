@@ -1,6 +1,10 @@
 export type CardEffect = {
   trigger: 'on_play' | 'on_damage' | 'deathrattle'
-  action: 'deal_damage' | 'discover_card' | 'draw_card' | 'gain_armor' | 'return_friendly_minion'
+  mode?: 'battlecry' | 'aura'
+  buff_stat?: 'attack' | 'health'
+  per_count?: number
+  count_condition?: 'hand' | 'friendly_minions' | 'deck'
+  action: 'deal_damage' | 'discover_card' | 'draw_card' | 'gain_armor' | 'return_friendly_minion' | 'buff'
   draw_type?: 'any' | 'minion' | 'spell'
   target: 'selected_enemy' | 'enemy_hero' | 'random_enemy' | 'selected_minion' | 'all_enemies' | 'all_minions' | 'all_enemy_minions' | 'friendly_hero' | 'class_minions'
   amount: number
