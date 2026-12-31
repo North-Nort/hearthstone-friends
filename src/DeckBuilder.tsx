@@ -28,7 +28,7 @@ export default function DeckBuilder({ cards, classNames, deckIds, onChange, onBa
   )
   const classes = ['Все классы', ...classNames]
   function add(card: Card) {
-    if (count >= 30 || (selected.get(card.id) || 0) >= 2 || (selectedClass && card.card_class !== selectedClass)) return
+    if (count >= 30 || (selected.get(card.id) || 0) >= 30 || (selectedClass && card.card_class !== selectedClass)) return
     onChange([...deckIds, card.id])
   }
   function remove(cardId: string) {
@@ -40,7 +40,7 @@ export default function DeckBuilder({ cards, classNames, deckIds, onChange, onBa
 
   return <main className="main deck-builder">
     <div className="arena-heading">
-      <div><div className="eyebrow">МАСТЕРСКАЯ КОЛОД</div><h1>Собери свою <span>колоду</span></h1><p>Добавь 30 карт из общей библиотеки. Одну карту можно взять не более двух раз.</p></div>
+      <div><div className="eyebrow">МАСТЕРСКАЯ КОЛОД</div><h1>Собери свою <span>колоду</span></h1><p>Добавь 30 карт из общей библиотеки. Одну карту можно добавить до 30 раз.</p></div>
       <button className="secondary-button" onClick={onBack}><ArrowLeft size={16}/> Назад</button>
     </div>
     <div className="deck-progress">
@@ -54,7 +54,7 @@ export default function DeckBuilder({ cards, classNames, deckIds, onChange, onBa
         <div className="deck-card-list deck-gallery">
           {filtered.map(card => <article className={`deck-pick-card ${(selected.get(card.id) || 0) > 0 ? 'is-selected' : ''}`} key={card.id} title={card.name}>
             <div className="deck-pick-art">{card.image_path && cardImageUrl(card.image_path) ? <img src={cardImageUrl(card.image_path)} alt={card.name}/> : <div className="deck-pick-empty">✦<span>Нет иллюстрации</span></div>}
-              <span className="deck-pick-count">{selected.get(card.id) || 0}/2</span>
+              <span className="deck-pick-count">{selected.get(card.id) || 0}/30</span>
               <button aria-label={`Добавить ${card.name}`} disabled={count >= 30 || (selected.get(card.id) || 0) >= 2 || (!!selectedClass && card.card_class !== selectedClass)} onClick={() => add(card)}><Plus size={18}/></button>
             </div><div className="deck-pick-name">{card.name}</div>
           </article>)}
