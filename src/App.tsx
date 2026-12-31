@@ -27,7 +27,7 @@ function App() {
   const [arenaOpen, setArenaOpen] = useState(false)
   const [decksOpen, setDecksOpen] = useState(false)
   const [deckIds, setDeckIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('player-deck-ids') || '[]') } catch { return [] } })
-  const selectedDeck = useMemo(() => deckIds.map(id => cards.find(card => card.id === id)).filter((card): card is Card => !!card), [cards, deckIds])
+  const selectedDeck = useMemo(() => deckIds.map(id => cards.find(card => card.id === id)).filter((card): card is Card => !!card && card.card_type === 'Существо'), [cards, deckIds])
   function updateDeck(ids: string[]) { setDeckIds(ids); localStorage.setItem('player-deck-ids', JSON.stringify(ids)) }
   const importInput = useRef<HTMLInputElement>(null)
 
