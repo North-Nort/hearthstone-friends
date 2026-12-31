@@ -24,4 +24,7 @@ export type Card = {
   created_by: string | null
   created_at: string
   updated_at: string
+  /** Runtime-only values for buffs while the card is in hand. */
+  current_attack?: number
+  current_health?: number
 }
