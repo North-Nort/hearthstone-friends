@@ -4,6 +4,7 @@ export type CardEffect = {
   buff_stat?: 'attack' | 'health' | 'both'
   buff_keywords?: CardKeyword[]
   draw_target?: 'self' | 'opponent' | 'both'
+  draw_count?: number
   per_count?: number
   count_condition?: 'hand' | 'friendly_minions' | 'deck'
   action: 'deal_damage' | 'discover_card' | 'draw_card' | 'gain_armor' | 'return_friendly_minion' | 'buff'
