@@ -5,8 +5,8 @@ import Game from './Game'
 import ClassAssetsManager from './ClassAssetsManager'
 import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
+import { cardImageUrl } from './utils'
 
-const types = ['Существо']
 const rarities = ['Обычная', 'Редкая', 'Эпическая', 'Легендарная']
 const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: 'Самый обычный класс', rarity: 'Обычная', card_text: '' }
 
@@ -16,7 +16,6 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [classFilter, setClassFilter] = useState('Все классы')
-  const [typeFilter, setTypeFilter] = useState('Все типы')
   const [rarityFilter, setRarityFilter] = useState('Любая редкость')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<Card | null>(null)
@@ -27,17 +26,23 @@ function App() {
   const [arenaOpen, setArenaOpen] = useState(false)
   const [decksOpen, setDecksOpen] = useState(false)
   const [deckIds, setDeckIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('player-deck-ids') || '[]') } catch { return [] } })
-  const selectedDeck = useMemo(() => deckIds.map(id => cards.find(card => card.id === id)).filter((card): card is Card => !!card && card.card_type === 'Существо'), [cards, deckIds])
+  const cardsById = useMemo(() => new Map(cards.map(card => [card.id, card])), [cards])
+  const selectedDeck = useMemo(() => deckIds.map(id => cardsById.get(id)).filter((card): card is Card => !!card && card.card_type === 'Существо'), [cardsById, deckIds])
   function updateDeck(ids: string[]) { setDeckIds(ids); localStorage.setItem('player-deck-ids', JSON.stringify(ids)) }
   const importInput = useRef<HTMLInputElement>(null)
 
   async function loadCards() {
     if (!supabase) { setLoading(false); return }
     setLoading(true)
-    const { data, error } = await supabase.from('cards').select('*').order('created_at', { ascending: false })
-    if (error) setError(error.message)
-    else setCards((data ?? []) as Card[])
-    setLoading(false)
+    try {
+      const { data, error } = await supabase.from('cards').select('*').order('created_at', { ascending: false })
+      if (error) throw error
+      setCards((data ?? []) as Card[])
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Не удалось загрузить карты.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -52,14 +57,8 @@ function App() {
     const q = query.toLocaleLowerCase('ru')
     return (!q || card.name.toLocaleLowerCase('ru').includes(q) || (card.card_text ?? '').toLocaleLowerCase('ru').includes(q) || (card.tribe_school ?? '').toLocaleLowerCase('ru').includes(q))
       && (classFilter === 'Все классы' || card.card_class === classFilter)
-      && (typeFilter === 'Все типы' || card.card_type === typeFilter)
       && (rarityFilter === 'Любая редкость' || card.rarity === rarityFilter)
-  }), [cards, query, classFilter, typeFilter, rarityFilter])
-
-  function imageUrl(path: string | null) {
-    if (!path || !supabase) return ''
-    return supabase.storage.from('card-art').getPublicUrl(path).data.publicUrl
-  }
+  }), [cards, query, classFilter, rarityFilter])
 
   async function importCardFile(file?: File) {
     if (!file) return
@@ -156,14 +155,13 @@ function App() {
       <section className="filters">
         <span className="filter-label"><Filter size={15}/> ФИЛЬТРЫ</span>
         <select value={classFilter} onChange={e => setClassFilter(e.target.value)}><option>Все классы</option>{classNames.map(x => <option key={x}>{x}</option>)}</select>
-        <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}><option>Все типы</option>{types.map(x => <option key={x}>{x}</option>)}</select>
         <select value={rarityFilter} onChange={e => setRarityFilter(e.target.value)}><option>Любая редкость</option>{rarities.map(x => <option key={x}>{x}</option>)}</select>
         <span className="results">{filtered.length} карт</span>
       </section>
 
       {loading ? <div className="empty-state">Загружаем библиотеку...</div> : filtered.length === 0 ? <div className="empty-state"><div className="empty-icon"><BookOpen size={28}/></div><h2>{cards.length ? 'Ничего не найдено' : 'Коллекция пока пуста'}</h2><p>{cards.length ? 'Измени поиск или фильтры.' : 'Создай свою первую карту — она появится здесь.'}</p>{cards.length === 0 && <button className="primary-button" onClick={openNew}><Plus size={17}/> Создать первую карту</button>}</div> :
         <div className="card-grid">{filtered.map(card => <article className={`game-card rarity-${(card.rarity ?? 'Обычная').toLowerCase()}`} key={card.id}>
-          <div className="art-wrap">{card.image_path ? <img src={imageUrl(card.image_path)} alt={card.name}/> : <div className="art-placeholder"><Sparkles size={30}/><span>НЕТ ИЛЛЮСТРАЦИИ</span></div>}
+          <div className="art-wrap">{card.image_path ? <img src={cardImageUrl(card.image_path)} alt={card.name}/> : <div className="art-placeholder"><Sparkles size={30}/><span>НЕТ ИЛЛЮСТРАЦИИ</span></div>}
             <span className="mana">{card.mana}</span><span className="type-pill">{card.card_type}</span>
           </div>
           <div className="card-info"><div className="card-class">{card.card_class ?? 'Без класса'} · {card.rarity ?? 'Без редкости'}</div><h3>{card.name}</h3><p>{card.card_text || 'Описание карты пока не добавлено.'}</p>{card.tribe_school && <div className="tribe">{card.tribe_school}</div>}
@@ -184,7 +182,7 @@ function App() {
         <label>Здоровье<input type="number" min="0" max="99" value={form.health} onChange={e => setForm({...form, health:Number(e.target.value)})}/></label>
       </div>
       <div className="form-grid two">
-        <label>Тип карты<select value={form.card_type} onChange={e => setForm({...form, card_type:e.target.value})}>{types.map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Тип карты<input value="Существо" disabled /></label>
         <label>Класс<select value={form.card_class} onChange={e => setForm({...form, card_class:e.target.value})}>{classNames.map(x=><option key={x}>{x}</option>)}</select></label>
         <label>Редкость<select value={form.rarity} onChange={e => setForm({...form, rarity:e.target.value})}>{rarities.map(x=><option key={x}>{x}</option>)}</select></label>
         <label>Раса / школа магии<input value={form.tribe_school} onChange={e => setForm({...form, tribe_school:e.target.value})} placeholder="Дракон, Огонь..."/></label>
