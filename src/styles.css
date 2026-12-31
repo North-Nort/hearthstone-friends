@@ -392,3 +392,12 @@ body{
 @media(max-width:760px){.class-assets-open{font-size:10px;padding:0 8px}.class-assets-manager{margin-left:auto}}
 
 .deathrattle-skull{position:absolute;z-index:6;top:8px;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#d7dce4 32%,#343b48 75%);border:2px solid #e6e9ef;color:#141820;font-size:21px;font-weight:900;text-shadow:0 1px 1px #fff;box-shadow:0 0 12px #dce5f5aa;pointer-events:none}
+
+/* Class management */
+.class-manager-list{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 16px}
+.class-manager-item,.class-manager-add{padding:9px 12px;border:1px solid #62738c;border-radius:9px;background:#ffffff0a;color:#e8edf5;cursor:pointer;font-size:12px}
+.class-manager-item.active{border-color:#e8c27e;background:#d6aa5b22;color:#ffe0a2}
+.class-manager-add{display:inline-flex;align-items:center;gap:5px;border-style:dashed;color:#a8e0d4}
+.class-manager-actions{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.class-manager-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+@media(max-width:560px){.class-manager-actions{flex-direction:column}.class-manager-actions button{width:100%}}
