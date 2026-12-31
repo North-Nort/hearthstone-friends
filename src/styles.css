@@ -326,3 +326,67 @@ body{
 .unit-keywords{position:absolute;left:4px;right:4px;bottom:30px;padding:4px 5px;border-radius:6px;background:#101722eF;color:#f5d994;font-size:10px;line-height:1.35;pointer-events:none}
 .image-unit-card{position:relative}
 @media(max-width:700px){.keyword-options{grid-template-columns:1fr}}
+
+/* Discover card choice */
+.discover-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#070d18d9;backdrop-filter:blur(7px)}
+.discover-panel{width:min(920px,100%);padding:26px;border:1px solid #d6b36d;border-radius:18px;background:linear-gradient(145deg,#293950,#151f2f);box-shadow:0 24px 80px #000b;text-align:center}
+.discover-panel h2{margin:8px 0;color:#f5dfb1;font:26px 'Russo One'}
+.discover-panel p{color:#c5cfdd;margin:8px 0 20px}
+.discover-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.discover-option{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px solid #63748d;border-radius:12px;background:#ffffff0b;color:#f7ecd5;cursor:pointer}
+.discover-option:hover:not(:disabled){border-color:#f0cb7b;transform:translateY(-3px)}
+.discover-option:disabled{cursor:default;opacity:.85}
+.discover-option img{width:100%;max-height:340px;aspect-ratio:.72;object-fit:contain}
+.discover-option strong{font-size:15px}
+.discover-option small{color:#d7bd88}
+@media(max-width:620px){.discover-panel{padding:14px}.discover-options{gap:7px}.discover-option{padding:6px}.discover-option strong{font-size:11px}.discover-option small{font-size:9px}.discover-option img{max-height:220px}}
+
+
+/* Class portrait, hero power and live card stats */
+.hero-token{overflow:hidden;padding:0;display:grid;place-items:center}
+.hero-token img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-power-button{display:inline-flex;align-items:center;gap:11px;text-align:left}
+.hero-power-button>img{width:48px;height:48px;object-fit:cover;border-radius:9px;border:1px solid #d8b56e;box-shadow:0 0 12px #e8c16a44}
+.hero-power-button>span{display:grid;gap:3px}
+.hero-power-button strong{font-size:13px}
+.hero-power-button small{font-size:10px;color:#d6c39e}
+.image-hand-card,.image-unit-card{position:relative;isolation:isolate}
+.card-mana-overlay,.card-attack-overlay,.card-health-overlay,.unit-attack-overlay,.unit-health-overlay{
+  position:absolute;z-index:4;display:grid;place-items:center;width:34px;height:34px;border:2px solid #e8d5aa;border-radius:50%;font:800 17px 'Russo One';color:#fff;text-shadow:0 2px 3px #000;background:linear-gradient(145deg,#274f9a,#10244d);box-shadow:0 3px 8px #000b, inset 0 1px #ffffff55
+}
+.card-mana-overlay{top:7px;left:7px;background:linear-gradient(145deg,#4d9fe9,#174b9c)}
+.card-attack-overlay,.unit-attack-overlay{left:7px;bottom:7px;background:linear-gradient(145deg,#e9b64f,#9a551b);border-color:#ffe2a0;color:#241505}
+.card-health-overlay,.unit-health-overlay{right:7px;bottom:7px;background:linear-gradient(145deg,#e45c65,#8e202e);border-color:#ffc0c0}
+.image-unit-card .unit-health-overlay{width:38px;height:38px;font-size:17px}
+.image-unit-card .unit-attack-overlay{width:38px;height:38px;font-size:17px}
+.card-keyword-bubble,.card-keyword-taunt,.card-keyword-charge,.keyword-bubble-overlay,.keyword-taunt-overlay,.keyword-charge-overlay{
+  position:absolute;z-index:5;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:17px;pointer-events:none;text-shadow:0 2px 3px #000
+}
+.card-keyword-bubble,.keyword-bubble-overlay{top:8px;right:8px;color:#fff3a3;background:radial-gradient(circle,#fff3a766,#c28a12aa 65%,#49300c);border:1px solid #ffe48c;box-shadow:0 0 14px #ffdb55aa}
+.card-keyword-taunt,.keyword-taunt-overlay{top:42px;right:8px;color:#d8efff;background:radial-gradient(circle,#b8e5ff66,#28628daa 70%,#10223c);border:1px solid #b6dcff;box-shadow:0 0 12px #65b9ff66}
+.card-keyword-charge,.keyword-charge-overlay{top:76px;right:8px;color:#ffe4a5;background:radial-gradient(circle,#ffe2a566,#9d4a14aa 70%,#321608);border:1px solid #ffc477}
+.image-hand-card.has-divine-shield:after,.image-unit-card:has(.keyword-bubble-overlay):after{
+  content:'';position:absolute;inset:2px;border:3px solid #f7d75d;border-radius:13px;box-shadow:inset 0 0 18px #ffe36b88,0 0 18px #ffd84eaa;pointer-events:none;z-index:2
+}
+.image-hand-card.has-taunt,.image-unit-card:has(.keyword-taunt-overlay){border:3px solid #75c8ff;box-shadow:0 0 0 2px #75c8ff55,0 0 18px #56b9ff77,0 8px 22px #0008}
+.image-hand-card .card-attack-overlay,.image-hand-card .card-health-overlay{width:31px;height:31px;font-size:15px}
+@media(max-width:760px){
+ .card-mana-overlay,.card-attack-overlay,.card-health-overlay{width:28px;height:28px;font-size:14px}
+ .unit-attack-overlay,.unit-health-overlay{width:31px;height:31px;font-size:14px}
+ .hero-power-button>img{width:40px;height:40px}
+}
+
+
+/* Class asset manager */
+.class-assets-manager{display:flex;align-items:center}
+.class-assets-open{min-height:38px;padding:0 12px;font-size:11px;white-space:nowrap}
+.class-assets-modal{width:min(560px,100%);max-height:90vh;overflow:auto}
+.class-assets-help{color:#b8c2d2;font-size:13px;line-height:1.55;margin:0 0 12px}
+.class-asset-upload{display:grid;gap:8px;padding:13px;border:1px dashed #71829a;border-radius:12px;background:#ffffff08;cursor:pointer}
+.class-asset-upload>span{display:flex;align-items:center;gap:8px;color:#f2d394;font-weight:800}
+.class-asset-upload input{width:100%;color:#dbe3ed}
+.class-asset-upload small{color:#aebacc;font-size:11px}
+.class-asset-upload img{width:100%;max-height:150px;object-fit:contain;border-radius:8px;background:#101722}
+.class-assets-modal>label:not(.class-asset-upload){display:grid;gap:6px;margin:12px 0;color:#d9e1ec;font-size:12px}
+.class-assets-modal>label input:not([type=file]){padding:10px;border:1px solid #56657d;border-radius:8px;background:#101a28;color:#fff}
+@media(max-width:760px){.class-assets-open{font-size:10px;padding:0 8px}.class-assets-manager{margin-left:auto}}

@@ -1,7 +1,7 @@
 export type CardEffect = {
   trigger: 'on_play' | 'on_damage'
-  action: 'deal_damage'
-  target: 'enemy_hero' | 'all_enemies'
+  action: 'deal_damage' | 'discover_card'
+  target: 'enemy_hero' | 'all_enemies' | 'class_minions'
   amount: number
 }
 
@@ -24,4 +24,7 @@ export type Card = {
   created_by: string | null
   created_at: string
   updated_at: string
+  /** Runtime-only values for buffs while the card is in hand. */
+  current_attack?: number
+  current_health?: number
 }

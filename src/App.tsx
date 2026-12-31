@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { supabase, isSupabaseConfigured } from './supabase'
 import type { Card, CardEffect, CardKeyword } from './types'
 import Game from './Game'
+import ClassAssetsManager from './ClassAssetsManager'
 import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
 
@@ -140,6 +141,7 @@ function App() {
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark"><Swords size={21}/></span><span>КАРТОТЕКА<small>МАСТЕРСКАЯ КАРТ</small></span></a>
       <nav><a className={!arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(false)}><BookOpen size={16}/> Библиотека</a><a className={decksOpen ? "nav-active" : ""} onClick={() => { setArenaOpen(false); setDecksOpen(true) }}><BookOpen size={16}/> Колоды</a><a className={arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(true)}><Swords size={16}/> Арена</a></nav>
+      <ClassAssetsManager />
       <div className="account"><span className="public-label">ОБЩАЯ БИБЛИОТЕКА</span></div>
     </header>
 
@@ -215,12 +217,12 @@ function App() {
         {effects.map((effect, index) => <div className="effect-row" key={index}>
           <div className="effect-row-title"><strong>Эффект {index + 1}</strong><button type="button" className="text-button" onClick={() => setEffects(effects.filter((_, i) => i !== index))}>Удалить</button></div>
           <div className="form-grid two">
-            <label>Когда срабатывает<select value={effect.trigger} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, trigger: e.target.value as CardEffect['trigger'] } : item))}><option value="on_play">Когда разыграна</option><option value="on_damage">Когда получает урон</option></select></label>
-            <label>Действие<select value={effect.action} disabled><option value="deal_damage">Нанести урон</option></select></label>
-            <label>Цель<select value={effect.target} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, target: e.target.value as CardEffect['target'] } : item))}><option value="all_enemies">Всем противникам (герой и существа)</option><option value="enemy_hero">Герою противника</option></select></label>
-            <label>Количество урона<input type="number" min="1" max="30" value={effect.amount} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, amount: Math.max(1, Math.min(30, Number(e.target.value) || 1)) } : item))}/></label>
+            <label>Когда срабатывает<select value={effect.trigger} disabled={effect.action === 'discover_card'} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, trigger: e.target.value as CardEffect['trigger'] } : item))}><option value="on_play">Когда разыграна</option><option value="on_damage">Когда получает урон</option></select></label>
+            <label>Действие<select value={effect.action} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, action: e.target.value as CardEffect['action'], trigger: e.target.value === 'discover_card' ? 'on_play' : item.trigger, target: e.target.value === 'discover_card' ? 'class_minions' : item.target } : item))}><option value="deal_damage">Нанести урон</option><option value="discover_card">Раскопать карту</option></select></label>
+            {effect.action === 'deal_damage' && <><label>Цель<select value={effect.target} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, target: e.target.value as CardEffect['target'] } : item))}><option value="all_enemies">Всем противникам (герой и существа)</option><option value="enemy_hero">Герою противника</option></select></label>
+            <label>Количество урона<input type="number" min="1" max="30" value={effect.amount} onChange={e => setEffects(effects.map((item, i) => i === index ? { ...item, amount: Math.max(1, Math.min(30, Number(e.target.value) || 1)) } : item))}/></label></>}
           </div>
-          <div className="effect-summary">{effect.trigger === 'on_damage' ? 'Когда это существо получает урон' : 'Когда карта разыграна'}: наносит {effect.amount} ед. урона {effect.target === 'all_enemies' ? 'всем противникам' : 'герою противника'}.</div>
+          <div className="effect-summary">{effect.action === 'discover_card' ? 'При розыгрыше: предложить выбрать одно из трёх случайных существ вашего класса.' : <>{effect.trigger === 'on_damage' ? 'Когда это существо получает урон' : 'Когда карта разыграна'}: наносит {effect.amount} ед. урона {effect.target === 'all_enemies' ? 'всем противникам' : 'герою противника'}.</>}</div>
         </div>)}
       </section>
       {error && <div className="form-error">{error}</div>}
