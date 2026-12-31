@@ -773,3 +773,5 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .buff-keyword-list input{accent-color:var(--accent,#b96c2d)}
 .buff-keyword-editor>small{font-size:11px;color:var(--muted,#8b8178);line-height:1.4}
 @media(max-width:520px){.buff-keyword-list{grid-template-columns:1fr}}
+
+.arena-minion.buff-target{outline:3px solid #79c98a;outline-offset:4px;filter:brightness(1.13);cursor:pointer}
