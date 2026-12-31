@@ -84,10 +84,43 @@ function arenaMinionMarkup(card,side,index){const own=side==='own',selected=own&
 function runArenaMinionTrigger(owner,minion,trigger,depth=0,context={remaining:100}){
  if(!arenaGame||depth>20||!owner||!minion||context.remaining<=0)return;
  context.remaining--;
+ const previousSource=context.sourceMinion,previousTrigger=context.sourceTrigger;
+ context.sourceMinion=minion;context.sourceTrigger=trigger;
  const groups=normalizeCardEffects(minion);
  groups.filter(group=>group.trigger===trigger).forEach(group=>(group.effects||[]).forEach(effect=>{
   if(effect.type==='damage')runArenaDamageEffect(owner,effect,depth+1,context);
+  else if(effect.type==='draw')runArenaDrawEffect(owner,effect,depth+1,context);
  }));
+ context.sourceMinion=previousSource;context.sourceTrigger=previousTrigger;
+}
+function runArenaDrawEffect(owner,effect,depth=0,context={remaining:100}){
+ if(!arenaGame||depth>20||!owner||context.remaining<=0)return;
+ context.remaining--;
+ const opponent=arenaGame.players.find(player=>player.id!==owner.id);
+ const recipients=effect.who==='opponent'?[opponent]:effect.who==='both'?[owner,opponent]:[owner];
+ const count=Math.max(0,Math.min(10,Math.floor(Number(effect.amount)||0)));
+ const type=effect.cardType||'any';
+ recipients.filter(Boolean).forEach(player=>{
+  let drawn=0,burned=0,missed=0;
+  for(let i=0;i<count;i++){
+   if(!Array.isArray(player.deck)||!player.deck.length){
+    player.fatigue=(Number(player.fatigue)||0)+1;const damage=player.fatigue;
+    player.heroHealth=(Number(player.heroHealth)||0)-damage;
+    recordArenaEvent((context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+(context.sourceMinion?.name||'существо')+'»: ':'')+player.name+' получает '+damage+' урона от усталости.');
+    if(player.heroHealth<=0){const winner=arenaGame.players.find(p=>p.id!==player.id);arenaGame.winnerId=winner?.id||null;recordArenaEvent((winner?.name||'Противник')+' побеждает: '+player.name+' погибает от усталости.');break}
+    continue;
+   }
+   const index=type==='any'?0:player.deck.findIndex(card=>type==='minion'?card.card_type==='Миньон':type==='spell'?card.card_type==='Заклинание':false);
+   if(index<0){missed++;continue}
+   const [card]=player.deck.splice(index,1);
+   if((player.hand||[]).length<10){player.hand.push(card);drawn++}else burned++;
+  }
+  const source=context.sourceMinion?.name||'Эффект';
+  const prefix=context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+source+'»: ':context.sourceTrigger==='battlecry'?'Боевой клич «'+source+'»: ':'';
+  if(drawn)recordArenaEvent(prefix+player.name+' берёт '+drawn+' '+plural(drawn,'карту','карты','карт')+'.');
+  if(burned)recordArenaEvent(prefix+player.name+' сжигает '+burned+' '+plural(burned,'карту','карты','карт')+': рука заполнена.');
+  if(missed)recordArenaEvent(prefix+'в колоде '+player.name+' не найдено карт подходящего типа ('+missed+').');
+ });
 }
 function runArenaDamageEffect(owner,effect,depth=0,context={remaining:100}){
  if(!arenaGame||depth>20||!owner||context.remaining<=0)return;
@@ -114,15 +147,16 @@ function runArenaDamageEffect(owner,effect,depth=0,context={remaining:100}){
 function dealArenaDamage(target,damage,depth=0,context={remaining:100}){
  if(!arenaGame||depth>20||!target||damage<=0||context.remaining<=0)return;
  context.remaining--;
+ const source=context.sourceMinion?.name,triggerLabel=context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+source+'»: ':context.sourceTrigger==='battlecry'?'Боевой клич «'+source+'»: ':'';
  if(target.kind==='hero'){
   target.player.heroHealth=(Number(target.player.heroHealth)||0)-damage;
-  recordArenaEvent(target.player.name+' получает '+damage+' урона. Здоровье героя: '+Math.max(0,target.player.heroHealth)+'.');
+  recordArenaEvent(triggerLabel+target.player.name+' получает '+damage+' урона. Здоровье героя: '+Math.max(0,target.playerHealth)+'.');
   finishArenaAfterDamage();return;
  }
  const owner=target.player,minion=target.minion;
  if(!(owner.board||[]).some(card=>card.instanceId===minion.instanceId))return;
  minion.health=(Number(minion.health)||0)-damage;
- recordArenaEvent(minion.name+' получает '+damage+' урона ('+Math.max(0,minion.health)+' здоровья).');
+ recordArenaEvent(triggerLabel+minion.name+' получает '+damage+' урона ('+Math.max(0,minion.health)+' здоровья).');
  runArenaMinionTrigger(owner,minion,'damaged',depth+1,context);
  if(Number(minion.health)<=0&&(owner.board||[]).some(card=>card.instanceId===minion.instanceId)){
   owner.board=owner.board.filter(card=>card.instanceId!==minion.instanceId);
@@ -241,7 +275,10 @@ function effectActionMarkup(action={},index=0){
  const typeOptions=EFFECT_TYPES.map(item=>'<option value="'+item.id+'" '+((action.type||'damage')===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
  const scalingOptions=DAMAGE_SCALING.map(item=>'<option value="'+item.id+'" '+((action.scaling||'fixed')===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
  const targetOptions=DAMAGE_TARGETS.map(item=>'<option value="'+item.id+'" '+((action.target||'enemy_characters')===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
- return '<div class="effect-action" data-effect-action="'+index+'"><div class="effect-action-head"><b>Действие</b><button type="button" class="effect-remove-btn" data-remove-effect>Удалить</button></div><div class="effect-editor-grid"><label class="field">Эффект<select data-effect-type>'+typeOptions+'</select></label><label class="field">Расчёт урона<select data-effect-scaling>'+scalingOptions+'</select></label><label class="field">Количество<input data-effect-amount type="number" min="0" max="999" value="'+esc(action.amount??1)+'"></label><label class="field">Цель<select data-effect-target>'+targetOptions+'</select></label></div></div>';
+ const isDraw=action.type==='draw';
+ const drawWho='<option value="self" '+((action.who||'self')==='self'?'selected':'')+'>Я</option><option value="opponent" '+(action.who==='opponent'?'selected':'')+'>Противник</option><option value="both" '+(action.who==='both'?'selected':'')+'>Оба</option>';
+ const drawType='<option value="minion" '+((action.cardType||'any')==='minion'?'selected':'')+'>Существо</option><option value="spell" '+(action.cardType==='spell'?'selected':'')+'>Заклинание</option><option value="any" '+((action.cardType||'any')==='any'?'selected':'')+'>Любая</option>';
+ return '<div class="effect-action" data-effect-action="'+index+'"><div class="effect-action-head"><b>Действие</b><button type="button" class="effect-remove-btn" data-remove-effect>Удалить</button></div><div class="effect-editor-grid"><label class="field">Эффект<select data-effect-type>'+typeOptions+'</select></label><label class="field" data-damage-field '+(isDraw?'hidden':'')+'>Расчёт урона<select data-effect-scaling>'+scalingOptions+'</select></label><label class="field">Количество<input data-effect-amount type="number" min="0" max="999" value="'+esc(action.amount??1)+'"></label><label class="field" data-damage-field '+(isDraw?'hidden':'')+'>Цель<select data-effect-target>'+targetOptions+'</select></label><label class="field" data-draw-field '+(isDraw?'':'hidden')+'>Кто берёт<select data-effect-who>'+drawWho+'</select></label><label class="field" data-draw-field '+(isDraw?'':'hidden')+'>Тип карты<select data-effect-card-type>'+drawType+'</select></label></div></div>';
 }
 function openCard(card=null){
  editingId=card?.id??null;const effectGroups=cardEffectConfig(card);
@@ -263,6 +300,9 @@ function openCard(card=null){
  });
  const renderGroups=()=>{list.innerHTML=effectGroups.map(effectGroupMarkup).join('')};
  $('#add-effect-trigger').onclick=()=>{effectGroups.push({trigger:'',effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});renderGroups()};
+ list.addEventListener('change',event=>{
+  if(event.target.matches('[data-effect-type]')){const action=event.target.closest('.effect-action'),draw=event.target.value==='draw';action.querySelectorAll('[data-damage-field]').forEach(field=>field.hidden=draw);action.querySelectorAll('[data-draw-field]').forEach(field=>field.hidden=!draw)}
+ });
  list.addEventListener('click',event=>{
   const group=event.target.closest('[data-effect-group]');if(!group)return;
   const groupIndex=Number(group.dataset.effectGroup);
@@ -275,7 +315,7 @@ function openCard(card=null){
 async function saveCard(e){
  e.preventDefault();const form=e.target,f=new FormData(form),submit=form.querySelector('[type=submit]');submit.disabled=true;submit.textContent='Сохраняю…';
  try{
-  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),effect:f.get('card_type')==='Миньон'?Array.from(form.querySelectorAll('.effect-trigger-group')).map(group=>({trigger:group.querySelector('[data-effect-trigger]').value,effects:Array.from(group.querySelectorAll('.effect-action')).map(action=>({type:action.querySelector('[data-effect-type]').value,scaling:action.querySelector('[data-effect-scaling]').value,amount:Math.max(0,Number(action.querySelector('[data-effect-amount]').value)||0),target:action.querySelector('[data-effect-target]').value}))})).filter(group=>group.trigger&&group.effects.length):null};
+  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),effect:f.get('card_type')==='Миньон'?Array.from(form.querySelectorAll('.effect-trigger-group')).map(group=>({trigger:group.querySelector('[data-effect-trigger]').value,effects:Array.from(group.querySelectorAll('.effect-action')).map(action=>{const type=action.querySelector('[data-effect-type]').value,amount=Math.max(0,Number(action.querySelector('[data-effect-amount]').value)||0);return type==='draw'?{type,amount,who:action.querySelector('[data-effect-who]').value,cardType:action.querySelector('[data-effect-card-type]').value}:{type,scaling:action.querySelector('[data-effect-scaling]').value,amount,target:action.querySelector('[data-effect-target]').value}})})).filter(group=>group.trigger&&group.effects.length):null};
   if(!data.name)throw new Error('Укажи название карты.');
   const art=await uploadImage(f.get('art'),'cards');
   const existingCard=editingId?cards.find(c=>String(c.id)===String(editingId)):null;
