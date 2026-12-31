@@ -670,3 +670,17 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
  .arena-card-back{width:32px!important;height:44px!important;flex-basis:32px!important}
  .arena-card-back span{width:18px!important;height:18px!important}
 }
+
+
+/* Structured minion effect editor */
+.effect-editor{margin:18px 0 8px;padding:17px;border:1px solid #a56a3e;border-radius:10px;background:linear-gradient(145deg,#382116,#251710)}
+.effect-editor[hidden]{display:none!important}
+.effect-editor-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.effect-editor-head>div{display:grid;gap:3px}
+.effect-editor-head b{font:600 17px Literata,serif;color:#ffe4b5}
+.effect-editor-head small,.effect-editor-note{font-size:11px;color:#c5a17c;line-height:1.55}
+.effect-editor-head>span{font-size:9px;letter-spacing:1.5px;color:#e8b75b}
+.effect-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.effect-editor .field{margin-bottom:10px}
+.effect-editor-note{margin:0}
+@media(max-width:520px){.effect-editor-grid{grid-template-columns:1fr}}
