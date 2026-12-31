@@ -96,8 +96,10 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
       const drawType = effect.draw_type || 'any'
       const drawFor = (playerIndex: 0 | 1) => {
         const deck = state.decks[playerIndex]
-        const eligible = drawType === 'any' ? deck.map((_, index) => index) : deck.map((candidate, index) => ({ candidate, index })).filter(item => item.candidate.card_type === (drawType === 'minion' ? 'Существо' : 'Заклинание')).map(item => item.index)
-        if (eligible.length) {
+        const count = Math.max(1, Math.min(10, Math.floor(Number(effect.draw_count) || 1)))
+        for (let draw = 0; draw < count; draw++) {
+          const eligible = drawType === 'any' ? deck.map((_, index) => index) : deck.map((candidate, index) => ({ candidate, index })).filter(item => item.candidate.card_type === (drawType === 'minion' ? 'Существо' : 'Заклинание')).map(item => item.index)
+          if (!eligible.length) break
           const pickedIndex = eligible[Math.floor(Math.random() * eligible.length)]
           const [drawn] = deck.splice(pickedIndex, 1)
           if (drawn) state.players[playerIndex].hand.push(drawn)
