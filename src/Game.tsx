@@ -104,7 +104,7 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
       continue
     }
     if (effect.action === 'gain_armor') {
-      owner.armor = (owner.armor ?? 0) + Math.max(0, Number(effect.amount) || 0)
+      owner.armor = (owner.armor ?? 0) + effectAmount(state, ownerIndex, effect)
       continue
     }
     if (effect.action === 'draw_card') {
