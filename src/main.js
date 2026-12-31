@@ -241,7 +241,10 @@ function runArenaDamageEffect(owner,effect,depth=0,context={remaining:100}){
  const enemy=arenaGame.players.find(player=>player.id!==owner.id);
  if(!enemy)return;
  const base=Math.max(0,Number(effect.amount)||0);
- const damage=base*(effect.scaling==='per_hand_card'?(owner.hand||[]).length:1);
+ const scaledDamage=base*(effect.scaling==='per_hand_card'?(owner.hand||[]).length:1);
+ const spellDamage= context.sourceMinion?.card_type==='Заклинание'
+  ?(owner.board||[]).reduce((total,minion)=>total+(minion.keywords||[]).reduce((sum,value)=>{const match=String(value).match(/^spell_damage:(\\d+)$/);return sum+(match?Number(match[1]):0)},0),0):0;
+ const damage=scaledDamage+spellDamage;
  if(!damage)return;
  const ownMinions=owner.board||[],enemyMinions=enemy.board||[];
  let targets=[];
@@ -462,6 +465,7 @@ function openCard(card=null){
  <label class="card-keyword"><input type="checkbox" name="keywords" value="rush" ${(card?.keywords||[]).includes('rush')?'checked':''}><span class="keyword-symbol keyword-rush">➤</span><span><b>Натиск</b><small>Может атаковать существ в ход призыва, но не героя</small></span></label>
  <label class="card-keyword"><input type="checkbox" name="keywords" value="taunt" ${(card?.keywords||[]).includes('taunt')?'checked':''}><span class="keyword-symbol keyword-taunt">⬟</span><span><b>Провокация</b><small>Противник обязан атаковать существ с провокацией</small></span></label>
  <label class="card-keyword"><input type="checkbox" name="keywords" value="stealth" ${(card?.keywords||[]).includes('stealth')?'checked':''}><span class="keyword-symbol keyword-stealth">◈</span><span><b>Маскировка</b><small>Нельзя выбрать целью атаки или направленного эффекта. Снимается после атаки.</small></span></label>
+ <label class="card-keyword spell-damage-keyword"><input type="checkbox" name="keywords" value="spell_damage" ${(card?.keywords||[]).some(value=>String(value).startsWith('spell_damage:'))?'checked':''}><span class="keyword-symbol">✧</span><span><b>Урон от заклинаний</b><small>Увеличивает урон ваших заклинаний на указанное число.</small><input class="spell-damage-amount" name="spell_damage_amount" type="number" min="1" max="99" value="${esc((card?.keywords||[]).find(value=>String(value).startsWith('spell_damage:'))?.split(':')[1]||1)}" aria-label="Дополнительный урон от заклинаний"></span></label>
  <label class="card-keyword"><input type="checkbox" name="keywords" value="forge" ${(card?.keywords||[]).includes('forge')?'checked':''}><span class="keyword-symbol keyword-forge">⚒</span><span><b>Ковка</b><small>Заплати 2 маны, чтобы улучшить карту в руке.</small></span></label>
  </div></section>
  <section class="effect-editor" id="minion-effect-editor"><div class="effect-editor-head"><div><b>Обычный эффект</b><small>Срабатывает, если карта не была выкована</small></div><span>ОБЫЧНЫЙ</span></div><div id="effect-groups">${effectGroups.map(effectGroupMarkup).join('')}</div><button type="button" class="effect-add-trigger" id="add-effect-trigger">+ Добавить триггер</button><p class="effect-editor-note">Триггер определяет, когда срабатывает эффект. Настройки ниже зависят от выбранного действия.</p></section>
@@ -514,7 +518,7 @@ function openCard(card=null){
 async function saveCard(e){
  e.preventDefault();const form=e.target,f=new FormData(form),submit=form.querySelector('[type=submit]');submit.disabled=true;submit.textContent='Сохраняю…';
  try{
-  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),keywords:Array.from(f.getAll('keywords')),tradeable:Array.from(f.getAll('keywords')).includes('tradeable'),effect:['Миньон','Заклинание'].includes(f.get('card_type'))?(f.get('card_type')==='Миньон'&&Array.from(f.getAll('keywords')).includes('forge')?{normal:serializeEffectGroups(form.querySelector('#effect-groups')),forged:serializeEffectGroups(form.querySelector('#forged-effect-groups'))}:serializeEffectGroups(form.querySelector('#effect-groups'))):null};
+  const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),description:String(f.get('description')||'').trim(),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim(),keywords:(()=>{const values=Array.from(f.getAll('keywords')).filter(value=>value!=='spell_damage');if(values.includes('spell_damage'))values.push('spell_damage:'+Math.max(1,Math.min(99,Math.floor(Number(f.get('spell_damage_amount'))||1))));return values})(),tradeable:Array.from(f.getAll('keywords')).includes('tradeable'),effect:['Миньон','Заклинание'].includes(f.get('card_type'))?(f.get('card_type')==='Миньон'&&Array.from(f.getAll('keywords')).includes('forge')?{normal:serializeEffectGroups(form.querySelector('#effect-groups')),forged:serializeEffectGroups(form.querySelector('#forged-effect-groups'))}:serializeEffectGroups(form.querySelector('#effect-groups'))):null};
   if(!data.name)throw new Error('Укажи название карты.');
   const art=await uploadImage(f.get('art'),'cards');
   const existingCard=editingId?cards.find(c=>String(c.id)===String(editingId)):null;
