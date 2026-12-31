@@ -242,3 +242,8 @@ footer span,footer span:last-child{color:#aeb8c4!important}
 .arena-history{position:relative;z-index:1}
 .arena-own-cards{z-index:5}
 @media(max-width:700px){.arena-own-cards .arena-card-face:hover,.arena-own-cards .arena-card-face:focus-visible{transform:scale(2.4)}.arena-minion.minion-expanded{transform:scale(2.7)!important}}
+
+/* Keep the card's layout box fixed while the artwork is magnified. */
+.arena-own-cards .arena-card-face:hover,.arena-own-cards .arena-card-face:focus-visible{width:128px;height:184px;min-width:128px;flex-basis:128px;padding:0;gap:0}
+.arena-own-cards .arena-card-face:hover>img,.arena-own-cards .arena-card-face:focus-visible>img{width:100%;height:100%;flex-basis:auto}
+@media(max-width:700px){.arena-own-cards .arena-card-face:hover,.arena-own-cards .arena-card-face:focus-visible{width:94px;height:140px;min-width:94px;flex-basis:94px}}
