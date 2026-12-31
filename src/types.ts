@@ -7,7 +7,7 @@ export type CardEffect = {
   draw_count?: number
   per_count?: number
   count_condition?: 'hand' | 'friendly_minions' | 'deck'
-  action: 'deal_damage' | 'discover_card' | 'draw_card' | 'gain_armor' | 'return_friendly_minion' | 'buff'
+  action: 'deal_damage' | 'discover_card' | 'draw_card' | 'gain_armor' | 'return_friendly_minion' | 'buff' | 'transform_minion'
   draw_type?: 'any' | 'minion' | 'spell'
   target: 'selected_enemy' | 'enemy_hero' | 'random_enemy' | 'selected_minion' | 'all_enemies' | 'all_minions' | 'all_enemy_minions' | 'friendly_hero' | 'class_minions'
   amount: number
