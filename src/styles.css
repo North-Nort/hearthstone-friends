@@ -452,3 +452,31 @@ body{
   .class-assets-open{min-width:0;padding:0 10px;font-size:10px}
   .topbar nav{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}
 }
+
+/* Card editor refresh */
+.editor-modal{width:min(100%,960px);max-height:calc(100vh - 32px);padding:30px 34px 26px;overflow-y:auto;overscroll-behavior:contain}
+.editor-modal>.modal-heading{position:sticky;top:-30px;z-index:3;margin:-30px -34px 22px;padding:22px 34px 16px;background:#202b3ded;border-bottom:1px solid #ffffff18;backdrop-filter:blur(14px)}
+.editor-modal>.close{position:sticky;float:right;top:8px;margin:0 0 -48px;z-index:5}
+.editor-modal>label:not(.upload-area){margin:14px 0}
+.editor-modal .form-grid{gap:14px}
+.editor-modal .form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.editor-modal .form-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.editor-modal input:not([type=checkbox]):not([type=file]),.editor-modal select,.editor-modal textarea{min-height:42px;padding:10px 12px;font-size:13px;border-radius:9px}
+.editor-modal textarea{resize:vertical;min-height:82px}
+.editor-modal .upload-area{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100px;margin:14px 0 18px}
+.editor-modal .keywords-builder,.editor-modal .effects-builder{padding:20px;margin:18px 0;border-radius:13px}
+.editor-modal .keyword-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.editor-modal .keyword-option{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px;border:1px solid #ffffff1c;border-radius:9px;background:#ffffff08}
+.editor-modal .keyword-option input{width:auto;margin:2px 0 0;accent-color:#d6a957}
+.editor-modal .effect-row{padding:18px;margin-top:14px;background:#111b2acc;border-color:#53627a}
+.editor-modal .effect-row .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.editor-modal .effect-summary{margin-top:12px;padding:12px;border-radius:8px;background:#d6a95712;color:#e8d4ad;font-size:12px;line-height:1.55}
+.editor-modal .effects-empty{padding:18px;text-align:center;border:1px dashed #64718a;border-radius:9px;color:#aab4c4}
+.editor-modal .primary-button.full{position:sticky;bottom:-26px;z-index:2;min-height:50px;box-shadow:0 -8px 24px #151e2c,0 8px 24px #0005}
+@media(max-width:680px){
+ .editor-modal{padding:22px 16px;width:100%;max-height:100vh}
+ .editor-modal>.modal-heading{top:-22px;margin:-22px -16px 18px;padding:18px 16px 14px}
+ .editor-modal .form-grid.two,.editor-modal .form-grid.three,.editor-modal .effect-row .form-grid,.editor-modal .keyword-options{grid-template-columns:1fr}
+ .editor-modal .keywords-builder,.editor-modal .effects-builder{padding:14px;margin:12px 0}
+ .editor-modal .primary-button.full{bottom:-22px}
+}
