@@ -332,3 +332,119 @@ footer span,footer span:last-child{color:#aeb8c4!important}
   }
   .arena-minion-row {min-height:176px;gap:9px}
 }
+
+
+/* Board minions: crop full-card uploads to the illustration and keep stat gems independent. */
+.arena-minion {
+  width:118px !important;
+  height:177px !important;
+  min-height:177px !important;
+  flex:0 0 118px !important;
+  padding:0 !important;
+  border:1px solid #aebed0;
+  border-radius:9px;
+  overflow:visible !important;
+  background:#172332;
+}
+.arena-minion-art {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  border-radius:8px;
+  background:#172332;
+}
+.arena-minion-art img {
+  position:absolute;
+  width:170%;
+  height:180%;
+  left:-35%;
+  top:-5%;
+  max-width:none;
+  object-fit:fill;
+  border-radius:0;
+}
+.arena-minion-art.arena-minion-placeholder {
+  display:grid;
+  place-items:center;
+  color:#edf4fb;
+}
+.arena-minion>span.minion-mana,
+.arena-minion>span.minion-attack,
+.arena-minion>span.minion-health {
+  box-sizing:border-box !important;
+  position:absolute !important;
+  z-index:4 !important;
+  display:grid !important;
+  place-items:center !important;
+  width:30px !important;
+  height:30px !important;
+  min-width:30px !important;
+  padding:0 !important;
+  margin:0 !important;
+  border:2px solid #f5e5bd !important;
+  border-radius:50% !important;
+  color:#fff !important;
+  font:900 14px/1 'DM Sans',sans-serif !important;
+  font-variant-numeric:tabular-nums;
+  text-align:center !important;
+  text-indent:0 !important;
+  text-shadow:0 1px 3px #000 !important;
+  box-shadow:0 2px 6px #000b !important;
+}
+.arena-minion>.minion-mana {
+  top:-7px !important;
+  left:-7px !important;
+  width:34px !important;
+  height:32px !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:#285c9a !important;
+  clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+}
+.arena-minion>.minion-attack {
+  left:-7px !important;
+  bottom:-7px !important;
+  background:#e0ad25 !important;
+  color:#fff !important;
+}
+.arena-minion>.minion-health {
+  right:-7px !important;
+  bottom:-7px !important;
+  background:#c92f3b !important;
+}
+.arena-minion-rows {
+  width:min(100%,1000px);
+  min-height:410px;
+  grid-template-rows:minmax(177px,auto) 30px minmax(177px,auto);
+  gap:8px;
+}
+.arena-minion-row {
+  min-height:177px;
+  gap:8px;
+  flex-wrap:wrap;
+  align-content:center;
+}
+.arena-minion.minion-expanded {
+  transform:scale(2.7) !important;
+}
+@media(max-width:900px) {
+  .arena-minion {
+    width:92px !important;
+    height:138px !important;
+    min-height:138px !important;
+    flex-basis:92px !important;
+  }
+  .arena-minion-rows {
+    min-height:326px;
+    grid-template-rows:minmax(138px,auto) 28px minmax(138px,auto);
+  }
+  .arena-minion-row {min-height:138px;gap:6px}
+  .arena-minion>span.minion-mana,
+  .arena-minion>span.minion-attack,
+  .arena-minion>span.minion-health {
+    width:27px !important;height:27px !important;min-width:27px !important;
+    font-size:12px !important;
+  }
+  .arena-minion>.minion-mana {width:31px !important;height:29px !important}
+  .arena-minion.minion-expanded {transform:scale(2.7) !important}
+}
