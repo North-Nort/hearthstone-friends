@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import type { Card } from './types'
 import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-react'
 
-type Unit = { instanceId: string; card: Card; attack: number; health: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
+type Unit = { instanceId: string; card: Card; attack: number; health: number; auraAttack?: number; auraHealth?: number; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
 type ClassAssets = { id: string; class_name: string; portrait_path: string | null; hero_power_path: string | null; hero_power_name: string | null; hero_power_text: string | null }
 type PlayerState = { id: string; name: string; health: number; armor?: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null; discover?: { playerIndex: 0 | 1; options: Card[]; sourceCardName: string } | null; targeting?: { ownerIndex: 0 | 1; effect: NonNullable<Card['effects']>[number]; sourceCardName: string } | null }
@@ -21,11 +21,57 @@ function dealUnitDamage(unit: Unit, amount: number) {
   unit.health -= amount
   return true
 }
+function effectAmount(state: GameState, ownerIndex: 0 | 1, effect: NonNullable<Card['effects']>[number]) {
+  const owner = state.players[ownerIndex]
+  const count = effect.count_condition === 'hand' ? owner.hand.length
+    : effect.count_condition === 'friendly_minions' ? owner.board.length
+    : effect.count_condition === 'deck' ? state.decks[ownerIndex].length : 0
+  return Math.max(0, (Number(effect.amount) || 0) + count * (Number(effect.per_count) || 0))
+}
+function refreshAuras(state: GameState) {
+  state.players.forEach((owner, ownerIndex) => {
+    const nextAura = new Map<string, { attack: number; health: number }>()
+    owner.board.forEach(source => {
+      for (const effect of source.card.effects ?? []) {
+        if (effect.action !== 'buff' || effect.mode !== 'aura') continue
+        const amount = effectAmount(state, ownerIndex as 0 | 1, effect)
+        owner.board.forEach(target => {
+          if (effect.target !== 'all_minions' && target.instanceId !== source.instanceId) return
+          const current = nextAura.get(target.instanceId) ?? { attack: 0, health: 0 }
+          if (effect.buff_stat === 'attack') current.attack += amount
+          else current.health += amount
+          nextAura.set(target.instanceId, current)
+        })
+      }
+    })
+    owner.board.forEach(unit => {
+      const aura = nextAura.get(unit.instanceId) ?? { attack: 0, health: 0 }
+      const oldAttack = unit.auraAttack ?? 0
+      const oldHealth = unit.auraHealth ?? 0
+      unit.attack += aura.attack - oldAttack
+      unit.health = Math.max(1, unit.health + aura.health - oldHealth)
+      unit.auraAttack = aura.attack
+      unit.auraHealth = aura.health
+    })
+  })
+}
 function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, trigger: 'on_play' | 'on_damage' | 'deathrattle') {
   const effects = card.effects ?? []
   for (const effect of effects) {
-    if (effect.trigger !== trigger) continue
+    if (effect.trigger !== trigger || effect.mode === 'aura') continue
     const owner = state.players[ownerIndex]
+    if (effect.action === 'buff') {
+      const amount = effectAmount(state, ownerIndex, effect)
+      if (effect.target === 'all_minions' || effect.target === 'friendly_hero') {
+        owner.board.forEach(unit => { if (effect.buff_stat === 'attack') unit.attack += amount; else unit.health += amount })
+      } else if (effect.target === 'selected_minion') {
+        if (owner.board.length) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
+      } else {
+        const source = owner.board.find(unit => unit.card.id === card.id)
+        if (source) { if (effect.buff_stat === 'attack') source.attack += amount; else source.health += amount }
+      }
+      continue
+    }
     if (effect.action === 'return_friendly_minion') {
       if (owner.board.length > 0) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
       continue
@@ -48,7 +94,7 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
     if (effect.action !== 'deal_damage') continue
     const enemyIndex: 0 | 1 = ownerIndex === 0 ? 1 : 0
     const enemy = state.players[enemyIndex]
-    const amount = Number(effect.amount) || 0
+    const amount = effectAmount(state, ownerIndex, effect)
     if (effect.target === 'enemy_hero') dealHeroDamage(enemy, amount)
     else if (effect.target === 'friendly_hero') dealHeroDamage(state.players[ownerIndex], amount)
     else if (effect.target === 'all_enemies' || effect.target === 'all_enemy_minions') {
@@ -199,6 +245,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     }
     setMessage('')
     resolveCardEffects(next, myPlayerIndex, card, 'on_play')
+    refreshAuras(next)
     const discoverEffect = (card.effects ?? []).find(effect => effect.trigger === 'on_play' && effect.action === 'discover_card')
     if (discoverEffect) {
       const className = card.card_class || 'Самый обычный класс'
@@ -208,6 +255,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       else setMessage('Для раскопки пока нет доступных существ этого класса.')
     }
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
+    refreshAuras(next)
     await publish(next)
   }
 
@@ -240,6 +288,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     }
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
     setSelected(null)
+    refreshAuras(next)
     await publish(next)
   }
 
@@ -252,6 +301,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (!chosen) return
     next.players[myPlayerIndex].hand.push(chosen)
     next.discover = null
+    refreshAuras(next)
     setMessage('')
     await publish(next)
   }
@@ -263,7 +313,15 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (!pending) return
     const enemyIndex: 0 | 1 = pending.ownerIndex === 0 ? 1 : 0
     const amount = Number(pending.effect.amount) || 0
-    if (pending.effect.action === 'return_friendly_minion') {
+    if (pending.effect.action === 'buff') {
+      const [side, instanceId] = target.split(':')
+      const targetIndex = Number(side) as 0 | 1
+      if (targetIndex !== pending.ownerIndex) return
+      const unit = next.players[pending.ownerIndex].board.find(item => item.instanceId === instanceId)
+      if (!unit) return
+      if (pending.effect.buff_stat === 'attack') unit.attack += amount
+      else unit.health += amount
+    } else if (pending.effect.action === 'return_friendly_minion') {
       const [side, instanceId] = target.split(':')
       const targetIndex = Number(side) as 0 | 1
       if (targetIndex !== pending.ownerIndex) return
@@ -282,6 +340,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       next.players[targetIndex].board = next.players[targetIndex].board.filter(item => item.health > 0)
     }
     next.targeting = null
+    refreshAuras(next)
     if (next.players[enemyIndex].health <= 0) next.winner = pending.ownerIndex
     await publish(next)
   }
@@ -313,6 +372,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     p.board = p.board.map(u => ({ ...u, canAttack: true, canAttackHero: true }))
     next.turn = nextIndex
     next.turnNumber += 1
+    refreshAuras(next)
     await publish(next)
   }
 
