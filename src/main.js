@@ -131,7 +131,7 @@ function applyArenaBuffToMinion(owner,minion,effect,context={}){
  if(granted.includes('divine_shield'))minion.divineShield=true;if(granted.includes('stealth'))minion.stealthed=true;if(granted.includes('rush')){minion.canAttack=true;minion.canAttackHero=false}
  const statText=amount>0?((stat==='attack'||stat==='both'?' +'+amount+' к атаке':'')+(stat==='health'||stat==='both'?' +'+amount+' к здоровью':'')):'';
  const names={divine_shield:'Божественный щит',rush:'Натиск',taunt:'Провокация',stealth:'Маскировка'};
- const prefix=context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+(context.sourceMinion?.name||minion.name)+'»: ':context.sourceTrigger==='battlecry'?'Боевой клич «'+(context.sourceMinion?.name||minion.name)+'»: ':'';
+ const prefix=arenaEffectPrefix(context,minion.name);
  recordArenaEvent(prefix+'«'+minion.name+'» получает усиление.'+statText+(granted.length?' Ключевые слова: '+granted.map(k=>names[k]).join(', ')+'.':'')+(effect.scaling==='per_hand_card'?' (карт в руке: '+handCount+').':''));
 }
 function runArenaBuffEffect(owner,sourceMinion,effect,context={}){
@@ -200,7 +200,7 @@ function runArenaDrawEffect(owner,effect,depth=0,context={remaining:100}){
    if((player.hand||[]).length<10){player.hand.push(card);drawn++}else burned++;
   }
   const source=context.sourceMinion?.name||'Эффект';
-  const prefix=context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+source+'»: ':context.sourceTrigger==='battlecry'?'Боевой клич «'+source+'»: ':'';
+  const prefix=arenaEffectPrefix(context,source);
   if(drawn)recordArenaEvent(prefix+player.name+' берёт '+drawn+' '+plural(drawn,'карту','карты','карт')+'.');
   if(burned)recordArenaEvent(prefix+player.name+' сжигает '+burned+' '+plural(burned,'карту','карты','карт')+': рука заполнена.');
   if(missed)recordArenaEvent(prefix+'в колоде '+player.name+' не найдено карт подходящего типа ('+missed+').');
@@ -233,7 +233,7 @@ function runArenaArmorEffect(owner,effect,context={}){
  if(!target||!amount)return;
  target.heroArmor=(Number(target.heroArmor)||0)+amount;
  const source=context.sourceMinion?.name||'Эффект';
- const prefix=context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+source+'»: ':context.sourceTrigger==='battlecry'?'Боевой клич «'+source+'»: ':'';
+ const prefix=arenaEffectPrefix(context,source);
  recordArenaEvent(prefix+target.name+' получает '+amount+' '+plural(amount,'единицу брони','единицы брони','единиц брони')+'. Всего брони: '+target.heroArmor+'.');
 }
 function runArenaDamageEffect(owner,effect,depth=0,context={remaining:100}){
@@ -269,7 +269,7 @@ function applyArenaMinionHit(owner,minion,damage){
 function dealArenaDamage(target,damage,depth=0,context={remaining:100}){
  if(!arenaGame||depth>20||!target||damage<=0||context.remaining<=0)return;
  context.remaining--;
- const source=context.sourceMinion?.name,triggerLabel=context.sourceTrigger==='deathrattle'?'Предсмертный хрип «'+source+'»: ':context.sourceTrigger==='battlecry'?'Боевой клич «'+source+'»: ':'';
+ const source=context.sourceMinion?.name,triggerLabel=arenaEffectPrefix(context,source);
  if(target.kind==='hero'){
   const armor=Math.max(0,Number(target.player.heroArmor)||0),absorbed=Math.min(armor,damage),healthDamage=damage-absorbed;
   target.player.heroArmor=armor-absorbed;
