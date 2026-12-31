@@ -112,7 +112,8 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
       const drawFor = (playerIndex: 0 | 1) => {
         const deck = state.decks[playerIndex]
         const perCount = effect.count_condition === 'all_minions' ? state.players[0].board.length + state.players[1].board.length : effect.count_condition === 'friendly_minions' ? state.players[playerIndex].board.length : 0
-        const count = Math.max(0, Math.min(10, Math.floor(Number(effect.draw_count) || 1) + perCount * (Number(effect.draw_per_count) || 0)))
+        const baseCount = effect.draw_count == null ? 1 : Math.max(0, Math.floor(Number(effect.draw_count) || 0))
+        const count = Math.max(0, Math.min(10, baseCount + perCount * Math.max(0, Number(effect.draw_per_count) || 0)))
         for (let draw = 0; draw < count; draw++) {
           const eligible = drawType === 'any' ? deck.map((_, index) => index) : deck.map((candidate, index) => ({ candidate, index })).filter(item => item.candidate.card_type === (drawType === 'minion' ? 'Существо' : 'Заклинание')).map(item => item.index)
           if (!eligible.length) break
