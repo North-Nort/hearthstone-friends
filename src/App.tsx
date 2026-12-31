@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { supabase, isSupabaseConfigured } from './supabase'
 import type { Card, CardEffect, CardKeyword } from './types'
 import Game from './Game'
+import ClassAssetsManager from './ClassAssetsManager'
 import DeckBuilder from './DeckBuilder'
 import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, BookOpen, Filter, Upload } from 'lucide-react'
 
@@ -140,6 +141,7 @@ function App() {
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark"><Swords size={21}/></span><span>КАРТОТЕКА<small>МАСТЕРСКАЯ КАРТ</small></span></a>
       <nav><a className={!arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(false)}><BookOpen size={16}/> Библиотека</a><a className={decksOpen ? "nav-active" : ""} onClick={() => { setArenaOpen(false); setDecksOpen(true) }}><BookOpen size={16}/> Колоды</a><a className={arenaOpen ? "nav-active" : ""} onClick={() => setArenaOpen(true)}><Swords size={16}/> Арена</a></nav>
+      <ClassAssetsManager />
       <div className="account"><span className="public-label">ОБЩАЯ БИБЛИОТЕКА</span></div>
     </header>
 
