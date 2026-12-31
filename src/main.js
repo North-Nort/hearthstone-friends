@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import './styles.css';
+import { initGame } from './game.js';
 
 const $ = s => document.querySelector(s);
 const esc = (v='') => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -33,11 +34,12 @@ function render(){
  const filtered=cards.filter(c=>(activeClass==='Все классы'||(c.card_class||'Нейтральный')===activeClass)&&[c.name,c.description,c.card_type,c.school_race,c.card_class].join(' ').toLowerCase().includes(search.toLowerCase()));
  $('#app').innerHTML=`<div class="ambient"></div><header class="topbar"><a class="brand" href="#"><span class="brand-mark">T</span><span>Text<span>Hearthstone</span></span></a><div class="top-actions"><span class="db-status ${shared?'connected':'local'}"><i></i>${shared?'Общая база':dbError?'Ошибка базы':'Подключение…'}</span></div></header><main>
  <section class="hero"><div class="eyebrow"><span></span> БИБЛИОТЕКА КАРТ</div><h1>Коллекция, которая<br><em>всегда под рукой.</em></h1><p>Общая библиотека карт Hearthstone. Добавляй, редактируй и находи нужное.</p><div class="hero-actions"><button class="primary-btn" id="add-card">＋ Добавить карту</button><span class="card-count">${cards.length} ${plural(cards.length,'карта','карты','карт')} в коллекции</span></div></section>
- <section class="library"><div class="section-heading"><div><div class="eyebrow">АРХИВ</div><h2>Все карты</h2></div><div class="search-wrap"><span>⌕</span><input id="search" placeholder="Поиск по названию, описанию..." value="${esc(search)}"></div></div>
+ <section id="game-view"></section><section class="library"><div class="section-heading"><div><div class="eyebrow">АРХИВ</div><h2>Все карты</h2></div><div class="search-wrap"><span>⌕</span><input id="search" placeholder="Поиск по названию, описанию..." value="${esc(search)}"></div></div>
  <div class="filters"><button class="filter ${activeClass==='Все классы'?'active':''}" data-class="Все классы">Все классы <b>${cards.length}</b></button>${classes.map(x=>{const n=className(x);return `<button class="filter ${activeClass===n?'active':''}" data-class="${esc(n)}">${classBadge(n)}${esc(n)} <b>${cards.filter(c=>(c.card_class||'Нейтральный')===n).length}</b></button>`}).join('')}<button class="add-class" id="add-class">＋ Создать класс</button></div>
  ${filtered.length?'<div class="card-grid">'+filtered.map(cardMarkup).join('')+'</div>':'<div class="empty"><div class="empty-icon">✧</div><h3>'+(cards.length?'Ничего не найдено':'Здесь пока пусто')+'</h3><p>'+(cards.length?'Попробуй изменить запрос или выбрать другой класс.':'Добавь первую карту — и начни собирать свою библиотеку.')+'</p>'+(cards.length?'':'<button class="primary-btn" id="empty-add">＋ Добавить первую карту</button>')+'</div>'}
  </section><footer><span>TEXTHEARTHSTONE</span><span>Собираем знания. Сохраняем легенды.</span></footer></main><div id="modal-root"></div><div id="toast" class="toast"></div>`;
  $('#add-card').onclick=()=>openCard();$('#empty-add')?.addEventListener('click',()=>openCard());$('#add-class').onclick=openClass;
+ initGame({supabase, getCards:()=>cards, notify});
  $('#search').addEventListener('input',e=>{search=e.target.value;const p=e.target.selectionStart;render();$('#search').focus();$('#search').setSelectionRange(p,p)});
  document.querySelectorAll('[data-class]').forEach(b=>b.onclick=()=>{activeClass=b.dataset.class;render()});
  document.querySelectorAll('.edit-card').forEach(b=>b.onclick=()=>openCard(cards.find(c=>String(c.id)===b.dataset.id)));
