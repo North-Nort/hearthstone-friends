@@ -178,3 +178,22 @@ footer span,footer span:last-child{color:#aeb8c4!important}
 .arena-minion.attack-lunge-opponent{animation:attack-lunge-down .42s cubic-bezier(.35,.05,.25,1) both}
 .arena-minion.attack-impact{animation:attack-hit .38s ease-out both}
 .arena-hero-target.hero-impact{animation:hero-hit .42s ease-out both}
+
+
+/* Arena hand sizing and Hearthstone-style limits */
+.arena-own-cards{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:center;gap:12px;overflow:visible;padding:28px 8px 8px;min-height:210px}
+.arena-card-face{width:128px;min-width:128px;height:184px;flex:0 0 128px;padding:8px 7px 7px;gap:5px;border-radius:10px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;overflow:visible}
+.arena-card-face img,.arena-card-art-placeholder{height:112px;flex:0 0 112px}
+.arena-card-face>b{font-size:12px;line-height:1.2;max-height:30px}
+.arena-card-stats{font-size:12px}
+.arena-card-face:hover:not(:disabled),.arena-card-face:focus-visible{z-index:20;transform:translateY(-13px) scale(1.07);box-shadow:0 12px 26px #000b}
+.arena-row-cap{flex:0 0 100%;width:100%;text-align:center;color:#c5d0ca;font-size:10px;letter-spacing:1px}
+.arena-minion-row{align-content:center}
+@media(max-width:700px){
+ .arena-own-cards{gap:7px;padding:28px 4px 8px;min-height:190px}
+ .arena-card-face{width:94px;min-width:94px;height:140px;flex-basis:94px;padding:5px}
+ .arena-card-face img,.arena-card-art-placeholder{height:78px;flex-basis:78px}
+ .arena-card-face>b{font-size:10px;max-height:24px}
+ .arena-card-stats{font-size:10px}
+ .arena-card-face:hover:not(:disabled),.arena-card-face:focus-visible{transform:translateY(-8px) scale(1.04)}
+}
