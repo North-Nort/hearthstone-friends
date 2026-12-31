@@ -23,7 +23,7 @@ async function loadData(){
 }
 function classInfo(name){return classes.find(x=>(typeof x==='string'?x:x.name)===name)||{name}}
 function className(x){return typeof x==='string'?x:x.name}
-function classBadge(name){const c=classInfo(name);return c.portrait_url?'<img class="class-mini" src="'+esc(c.portrait_url)+'" alt="">':''}
+function classBadge(name){const c=classInfo(name);return '<span class="class-visuals">'+(c.portrait_url?'<img class="class-mini" src="'+esc(c.portrait_url)+'" alt="Портрет">':'')+(c.ability_url?'<img class="ability-mini" src="'+esc(c.ability_url)+'" alt="Абилка">':'')+'</span>'}
 function cardMarkup(c){
  const art=c.art_url?'<img class="card-art" src="'+esc(c.art_url)+'" alt="">':'<div class="card-art-placeholder"><span>✧</span><small>АРТ КАРТЫ</small></div>';
  return `<article class="card-tile"><div class="art-frame">${art}<span class="mana">${esc(c.cost??0)}</span></div><div class="tile-content"><div class="tile-top"><span class="class-tag">${classBadge(c.card_class)}${esc(c.card_class||'Нейтральный')}</span><span class="tile-type">${esc(c.card_type||'')}</span></div><div class="tile-name">${esc(c.name)}</div><div class="tile-school">${esc(c.school_race||'')}</div><p class="tile-description">${esc(c.description||'Описание отсутствует')}</p><div class="tile-bottom"><span class="stat attack">⚔ ${esc(c.attack??'—')}</span><span class="stat health">♥ ${esc(c.health??'—')}</span></div><div class="tile-actions"><button class="small-btn edit-card" data-id="${esc(c.id)}">Изменить</button><button class="small-btn delete-card" data-id="${esc(c.id)}">Удалить</button></div></div></article>`;
