@@ -95,7 +95,7 @@ async function saveCard(e){
   closeModal();render();notify('Карта сохранена');
  }catch(err){notify('Не удалось сохранить: '+err.message);submit.disabled=false;submit.textContent='Повторить сохранение';console.error(err)}
 }
-async function deleteCard(id){if(!confirm('Удалить эту карту? Это действие нельзя отменить.'))return;try{if(!shared)throw new Error(dbError?.message||'Общая база не подключена. Удаление отменено.');const {error}=await supabase.from('cards').delete().eq('id',id);if(error)throw error;cards=cards.filter(c=>String(c.id)!==String(id));render();notify('Карта удалена')}catch(e){notify('Ошибка удаления: '+e.message)}}
+async function deleteCard(id){if(!confirm('Удалить эту карту? Это действие нельзя отменить.'))return;try{if(!shared)throw new Error(dbError?.message||'Общая база не подключена. Удаление отменено.');const {error}=await supabase.from('cards').delete().eq('id',id);if(error)throw error;cards=cards.filter(c=>String(c.id)!==String(id));delete deck[id];saveDeck();render();notify('Карта удалена')}catch(e){notify('Ошибка удаления: '+e.message)}}
 function openClass(cls=null){
  const isEdit=!!cls;modal(`<form class="modal" id="class-form"><div class="modal-head"><div><div class="eyebrow">КЛАСС КОЛЛЕКЦИИ</div><h2>${isEdit?'Настроить класс':'Новый класс'}</h2></div><button type="button" class="close" id="close-modal">×</button></div>
  <label class="field full">Название класса<input name="name" required maxlength="50" placeholder="Например, Маг" value="${esc(cls?className(cls):'')}"></label>
