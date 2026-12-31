@@ -67,7 +67,7 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
       } else if (effect.target === 'selected_minion') {
         if (owner.board.length) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
       } else {
-        const source = owner.board.find(unit => unit.card.id === card.id)
+        const source = [...owner.board].reverse().find(unit => unit.card.id === card.id)
         if (source) { if (effect.buff_stat === 'attack') source.attack += amount; else source.health += amount }
       }
       continue
