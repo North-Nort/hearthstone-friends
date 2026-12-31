@@ -710,3 +710,7 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .hearthcards-import{padding:13px 15px;border:1px dashed var(--line,#b9aa99);border-radius:11px;background:rgba(120,90,60,.035);gap:8px}
 .hearthcards-import input[type=file]{max-width:100%;font-size:12px}
 .hearthcards-import .file-hint{line-height:1.5}
+
+
+/* Keep conditional effect settings hidden even though .field uses display:flex */
+.effect-action [hidden]{display:none!important}
