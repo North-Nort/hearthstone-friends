@@ -26,6 +26,10 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
   for (const effect of effects) {
     if (effect.trigger !== trigger) continue
     const owner = state.players[ownerIndex]
+    if (effect.action === 'return_friendly_minion') {
+      if (owner.board.length > 0) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
+      continue
+    }
     if (effect.action === 'gain_armor') {
       owner.armor = (owner.armor ?? 0) + Math.max(0, Number(effect.amount) || 0)
       continue
@@ -259,7 +263,16 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (!pending) return
     const enemyIndex: 0 | 1 = pending.ownerIndex === 0 ? 1 : 0
     const amount = Number(pending.effect.amount) || 0
-    if (target === 'hero') dealHeroDamage(next.players[enemyIndex], amount)
+    if (pending.effect.action === 'return_friendly_minion') {
+      const [side, instanceId] = target.split(':')
+      const targetIndex = Number(side) as 0 | 1
+      if (targetIndex !== pending.ownerIndex) return
+      const owner = next.players[pending.ownerIndex]
+      const unitIndex = owner.board.findIndex(item => item.instanceId === instanceId)
+      if (unitIndex < 0) return
+      const [unit] = owner.board.splice(unitIndex, 1)
+      owner.hand.push({ ...unit.card, current_attack: unit.attack, current_health: unit.health })
+    } else if (target === 'hero') dealHeroDamage(next.players[enemyIndex], amount)
     else {
       const [side, instanceId] = target.split(':')
       const targetIndex = Number(side) as 0 | 1
@@ -345,7 +358,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       {selected && <div className="attack-hint">Выбери существо соперника или нажми «Атаковать героя».</div>}
       <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
       <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} title={c.name} aria-label={`Сыграть карту: ${c.name}. Стоимость ${c.mana} маны`} className={`hand-card image-hand-card ${(c.keywords ?? []).includes('divine_shield') ? 'has-divine-shield' : ''} ${(c.keywords ?? []).includes('taunt') ? 'has-taunt' : ''} ${c.mana <= mine.mana && isMyTurn ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || !!game.discover || !!game.targeting || c.mana > mine.mana}>{cardImageUrl(c.image_path) ? <img src={cardImageUrl(c.image_path)} alt="" /> : <span className="image-card-fallback">{c.name}</span>}<span className="card-mana-overlay">{c.mana}</span>{c.card_type === 'Существо' && <><span className="card-attack-overlay">{c.current_attack ?? c.attack}</span><span className="card-health-overlay">{c.current_health ?? c.health}</span></>}{(c.keywords ?? []).includes('divine_shield') && <span className="card-keyword-bubble" title="Божественный щит">✦</span>}{(c.keywords ?? []).includes('taunt') && <span className="card-keyword-taunt" title="Провокация">🛡</span>}{(c.keywords ?? []).includes('charge') && <span className="card-keyword-charge" title="Натиск">⚡</span>}</button>)}</div>
-      {game.targeting && <div className="discover-overlay"><section className="discover-panel"><div className="eyebrow">☠ ПРЕДСМЕРТНЫЙ ХРИП</div><h2>{game.targeting.ownerIndex === myPlayerIndex ? 'Выбери цель' : 'Соперник выбирает цель'}</h2><p>{game.targeting.sourceCardName}: нанести {game.targeting.effect.amount} урона.</p>{game.targeting.ownerIndex === myPlayerIndex && <div className="discover-options">{(game.targeting.effect.target === 'selected_minion' ? [...mine.board.map(unit => ({unit,side:myPlayerIndex})), ...opponent.board.map(unit => ({unit,side:opponentIndex}))] : opponent.board.map(unit => ({unit,side:opponentIndex}))).map(({unit,side}) => <button key={`${side}:${unit.instanceId}`} className="discover-option" onClick={() => chooseEffectTarget(`${side}:${unit.instanceId}`)}><strong>{unit.card.name}</strong><small>{unit.health} здоровья</small></button>)}{game.targeting.effect.target === 'selected_enemy' && <button className="discover-option" onClick={() => chooseEffectTarget('hero')}><strong>Герой противника</strong><small>{opponent.health} здоровья</small></button>}</div>}</section></div>}
+      {game.targeting && <div className="discover-overlay"><section className="discover-panel"><div className="eyebrow">{game.targeting.effect.action === 'return_friendly_minion' ? 'ВОЗВРАЩЕНИЕ В РУКУ' : '☠ ПРЕДСМЕРТНЫЙ ХРИП'}</div><h2>{game.targeting.ownerIndex === myPlayerIndex ? (game.targeting.effect.action === 'return_friendly_minion' ? 'Выбери своё существо' : 'Выбери цель') : 'Соперник выбирает цель'}</h2><p>{game.targeting.effect.action === 'return_friendly_minion' ? `${game.targeting.sourceCardName}: верни своё существо в руку.` : `${game.targeting.sourceCardName}: нанести ${game.targeting.effect.amount} урона.`}</p>{game.targeting.ownerIndex === myPlayerIndex && <div className="discover-options">{(game.targeting.effect.action === 'return_friendly_minion' ? mine.board.map(unit => ({unit,side:myPlayerIndex})) : game.targeting.effect.target === 'selected_minion' ? [...mine.board.map(unit => ({unit,side:myPlayerIndex})), ...opponent.board.map(unit => ({unit,side:opponentIndex}))] : opponent.board.map(unit => ({unit,side:opponentIndex}))).map(({unit,side}) => <button key={`${side}:${unit.instanceId}`} className="discover-option" onClick={() => chooseEffectTarget(`${side}:${unit.instanceId}`)}><strong>{unit.card.name}</strong><small>{unit.health} здоровья</small></button>)}{game.targeting.effect.action !== 'return_friendly_minion' && game.targeting.effect.target === 'selected_enemy' && <button className="discover-option" onClick={() => chooseEffectTarget('hero')}><strong>Герой противника</strong><small>{opponent.health} здоровья</small></button>}</div>}</section></div>}
       {game.discover && <div className="discover-overlay">
         <section className="discover-panel">
           <div className="eyebrow">РАСКОПКА</div>
