@@ -81,14 +81,14 @@ function arenaMinionMarkup(card,side,index){const own=side==='own',selected=own&
  arenaGame.winnerId=winner?.id||null;arenaGame.message=(winner?.name||'Противник')+' побеждает!';recordArenaEvent(arenaGame.message);
 }
 function runArenaMinionTrigger(owner,minion,trigger,depth=0){
- if(!arenaGame||arenaGame.winnerId||depth>20||!owner||!minion)return;
+ if(!arenaGame||depth>20||!owner||!minion)return;
  const groups=normalizeCardEffects(minion);
  groups.filter(group=>group.trigger===trigger).forEach(group=>(group.effects||[]).forEach(effect=>{
   if(effect.type==='damage')runArenaDamageEffect(owner,effect,depth+1);
  }));
 }
 function runArenaDamageEffect(owner,effect,depth=0){
- if(!arenaGame||arenaGame.winnerId||depth>20||!owner)return;
+ if(!arenaGame||depth>20||!owner)return;
  const enemy=arenaGame.players.find(player=>player.id!==owner.id);
  if(!enemy)return;
  const base=Math.max(0,Number(effect.amount)||0);
@@ -109,7 +109,7 @@ function runArenaDamageEffect(owner,effect,depth=0){
  targets.forEach(target=>dealArenaDamage(target,damage,depth+1));
 }
 function dealArenaDamage(target,damage,depth=0){
- if(!arenaGame||arenaGame.winnerId||depth>20||!target||damage<=0)return;
+ if(!arenaGame||depth>20||!target||damage<=0)return;
  if(target.kind==='hero'){
   target.player.heroHealth=(Number(target.player.heroHealth)||0)-damage;
   recordArenaEvent(target.player.name+' получает '+damage+' урона. Здоровье героя: '+Math.max(0,target.player.heroHealth)+'.');
