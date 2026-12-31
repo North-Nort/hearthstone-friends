@@ -72,7 +72,8 @@ async function saveCard(e){
   const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim()};
   if(!data.name)throw new Error('Укажи название карты.');
   const art=await uploadImage(f.get('art'),'cards');
-  const existingCard=editingId?cards.find(c=>String(c.id)===String(editingId)):null;\n  if(art)data.art_url=art;else if(existingCard?.art_url)data.art_url=existingCard.art_url;
+  const existingCard=editingId?cards.find(c=>String(c.id)===String(editingId)):null;
+  if(art)data.art_url=art;else if(existingCard?.art_url)data.art_url=existingCard.art_url;
   if(!shared)throw new Error(dbError?.message||'Общая база не подключена. Обнови страницу и проверь доступ Supabase.');
   {const q=editingId?supabase.from('cards').update(data).eq('id',editingId):supabase.from('cards').insert(data);const {error}=await q;if(error)throw error;const {data:rows,error:re}=await supabase.from('cards').select('*').order('created_at',{ascending:false});if(re)throw re;cards=rows||[]}
 
