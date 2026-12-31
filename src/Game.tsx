@@ -368,7 +368,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     const pending = next.targeting
     if (!pending) return
     const enemyIndex: 0 | 1 = pending.ownerIndex === 0 ? 1 : 0
-    const amount = Number(pending.effect.amount) || 0
+    const amount = pending.effect.action === 'buff' || pending.effect.action === 'gain_armor' || pending.effect.action === 'deal_damage' ? effectAmount(next, pending.ownerIndex, pending.effect) : Number(pending.effect.amount) || 0
     if (pending.effect.action === 'transform_minion') {
       const [side, instanceId] = target.split(':')
       const targetIndex = Number(side) as 0 | 1
