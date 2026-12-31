@@ -20,6 +20,7 @@ export default function DeckBuilder({ cards, classNames, deckIds, onChange, onBa
     return counts
   }, [deckIds])
   const filtered = cards.filter(card =>
+    card.card_type === 'Существо' &&
     (!query || card.name.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))) &&
     (classFilter === 'Все классы' || card.card_class === classFilter) &&
     (!selectedClass || card.card_class === selectedClass)
