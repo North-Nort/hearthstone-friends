@@ -115,7 +115,7 @@ export default function App() {
 
   async function deleteClass(item: CardClass) {
     if (!supabase || !session || ['Нейтральный', 'Тестовый'].includes(item.name)) return
-    if (!window.confirm(`Удалить класс «${item.name}»? Карты этого класса станут нейтральными без класса.`)) return
+    if (!window.confirm(`Удалить класс «${item.name}»? Карты этого класса будут отображаться без класса.`)) return
     const { error: deleteError } = await supabase.from('card_classes').delete().eq('id', item.id)
     if (deleteError) setError(deleteError.message); else await loadCatalog()
   }
