@@ -746,5 +746,4 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 /* Stealth keyword: concealed artwork and a distinct purple-blue edge. */
 .keyword-stealth{color:#d8c7ff;background:#40365d}
 .arena-minion.keyword-stealth{border-color:#9a83c9;box-shadow:0 0 0 2px rgba(139,111,203,.65),0 0 13px rgba(117,91,184,.65);filter:saturate(.68) brightness(.78)}
-.arena-minion.keyword-stealth::before{content:"";position:absolute;inset:0;border-radius:7px;background:linear-gradient(135deg,rgba(161,133,222,.32),rgba(49,39,83,.14) 52%,rgba(179,159,230,.25));box-shadow:inset 0 0 0 2px rgba(187,164,239,.8);pointer-events:none;z-index:2}
 .minion-keyword-stealth{position:absolute!important;z-index:6;display:grid!important;place-items:center;width:20px!important;height:20px;top:-7px;right:-7px;border-radius:50%;font-size:13px!important;line-height:1;color:#e9ddff;background:#49366f;border:1px solid #c8b4ff;box-shadow:0 0 9px #a88be9}
