@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
-import type { Card } from './types'
+import type { Card, CardKeyword } from './types'
 import { ArrowLeft, Copy, RefreshCw, Shield, Swords, Users, Zap } from 'lucide-react'
 
-type Unit = { instanceId: string; card: Card; attack: number; health: number; auraAttack?: number; auraHealth?: number; auraTargetId?: string; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
+type Unit = { instanceId: string; card: Card; attack: number; health: number; auraAttack?: number; auraHealth?: number; auraTargetId?: string; auraKeywords?: CardKeyword[]; baseKeywords?: CardKeyword[]; canAttack: boolean; canAttackHero: boolean; divineShield: boolean }
 type ClassAssets = { id: string; class_name: string; portrait_path: string | null; hero_power_path: string | null; hero_power_name: string | null; hero_power_text: string | null }
 type PlayerState = { id: string; name: string; health: number; armor?: number; mana: number; maxMana: number; hand: Card[]; board: Unit[]; heroPowerUsed: boolean }
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null; discover?: { playerIndex: 0 | 1; options: Card[]; sourceCardName: string } | null; targeting?: { ownerIndex: 0 | 1; effect: NonNullable<Card['effects']>[number]; sourceCardName: string } | null }
@@ -30,16 +30,17 @@ function effectAmount(state: GameState, ownerIndex: 0 | 1, effect: NonNullable<C
 }
 function refreshAuras(state: GameState) {
   state.players.forEach((owner, ownerIndex) => {
-    const nextAura = new Map<string, { attack: number; health: number }>()
+    const nextAura = new Map<string, { attack: number; health: number; keywords: CardKeyword[] }>()
     owner.board.forEach(source => {
       for (const effect of source.card.effects ?? []) {
         if (effect.action !== 'buff' || effect.mode !== 'aura') continue
         const amount = effectAmount(state, ownerIndex as 0 | 1, effect)
         owner.board.forEach(target => {
           if (effect.target === 'all_minions' ? false : effect.target === 'selected_minion' ? target.instanceId !== source.auraTargetId : target.instanceId !== source.instanceId) return
-          const current = nextAura.get(target.instanceId) ?? { attack: 0, health: 0 }
-          if (effect.buff_stat === 'attack') current.attack += amount
-          else current.health += amount
+          const current = nextAura.get(target.instanceId) ?? { attack: 0, health: 0, keywords: [] }
+          if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') current.attack += amount
+          if (effect.buff_stat === 'health' || effect.buff_stat === 'both') current.health += amount
+          current.keywords.push(...(effect.buff_keywords || []))
           nextAura.set(target.instanceId, current)
         })
       }
@@ -52,6 +53,11 @@ function refreshAuras(state: GameState) {
       unit.health = Math.max(1, unit.health + aura.health - oldHealth)
       unit.auraAttack = aura.attack
       unit.auraHealth = aura.health
+      const baseKeywords = unit.baseKeywords ?? unit.card.keywords ?? []
+      unit.baseKeywords = [...baseKeywords]
+      unit.auraKeywords = [...new Set(aura.keywords)]
+      unit.card = { ...unit.card, keywords: [...new Set([...baseKeywords, ...aura.keywords])] }
+      if (aura.keywords.includes('divine_shield')) unit.divineShield = true
     })
   })
 }
@@ -67,12 +73,12 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
     if (effect.action === 'buff') {
       const amount = effectAmount(state, ownerIndex, effect)
       if (effect.target === 'all_minions' || effect.target === 'friendly_hero') {
-        owner.board.forEach(unit => { if (effect.buff_stat === 'attack') unit.attack += amount; else unit.health += amount })
+        owner.board.forEach(unit => { if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') unit.attack += amount; if (effect.buff_stat === 'health' || effect.buff_stat === 'both') unit.health += amount; unit.card = { ...unit.card, keywords: [...new Set([...(unit.card.keywords || []), ...(effect.buff_keywords || [])])] }; if ((effect.buff_keywords || []).includes('divine_shield')) unit.divineShield = true; if ((effect.buff_keywords || []).includes('charge')) { unit.canAttack = true; unit.canAttackHero = false } })
       } else if (effect.target === 'selected_minion') {
         if (owner.board.length) state.targeting = { ownerIndex, effect, sourceCardName: card.name }
       } else {
         const source = [...owner.board].reverse().find(unit => unit.card.id === card.id)
-        if (source) { if (effect.buff_stat === 'attack') source.attack += amount; else source.health += amount }
+        if (source) { if (effect.buff_stat === 'attack' || effect.buff_stat === 'both') source.attack += amount; if (effect.buff_stat === 'health' || effect.buff_stat === 'both') source.health += amount; source.card = { ...source.card, keywords: [...new Set([...(source.card.keywords || []), ...(effect.buff_keywords || [])])] }; if ((effect.buff_keywords || []).includes('divine_shield')) source.divineShield = true; if ((effect.buff_keywords || []).includes('charge')) { source.canAttack = true; source.canAttackHero = false } }
       }
       continue
     }
@@ -85,14 +91,19 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
       continue
     }
     if (effect.action === 'draw_card') {
-      const deck = state.decks[ownerIndex]
       const drawType = effect.draw_type || 'any'
-      const eligible = drawType === 'any' ? deck.map((_, index) => index) : deck.map((card, index) => ({ card, index })).filter(item => item.card.card_type === (drawType === 'minion' ? 'Существо' : 'Заклинание')).map(item => item.index)
-      if (eligible.length) {
-        const pickedIndex = eligible[Math.floor(Math.random() * eligible.length)]
-        const [drawn] = deck.splice(pickedIndex, 1)
-        if (drawn) owner.hand.push(drawn)
+      const drawFor = (playerIndex: 0 | 1) => {
+        const deck = state.decks[playerIndex]
+        const eligible = drawType === 'any' ? deck.map((_, index) => index) : deck.map((candidate, index) => ({ candidate, index })).filter(item => item.candidate.card_type === (drawType === 'minion' ? 'Существо' : 'Заклинание')).map(item => item.index)
+        if (eligible.length) {
+          const pickedIndex = eligible[Math.floor(Math.random() * eligible.length)]
+          const [drawn] = deck.splice(pickedIndex, 1)
+          if (drawn) state.players[playerIndex].hand.push(drawn)
+        }
       }
+      const enemyIndex: 0 | 1 = ownerIndex === 0 ? 1 : 0
+      if (effect.draw_target === 'opponent' || effect.draw_target === 'both') drawFor(enemyIndex)
+      if (effect.draw_target !== 'opponent') drawFor(ownerIndex)
       continue
     }
     if (effect.action !== 'deal_damage') continue
@@ -243,7 +254,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     player.mana -= card.mana
     if (card.card_type === 'Существо') {
       if (player.board.length >= 7) { setMessage('На поле может быть не больше 7 существ.'); return }
-      player.board.push({ instanceId: crypto.randomUUID(), card, attack: card.current_attack ?? card.attack, health: card.current_health ?? card.health, canAttack: hasKeyword(card, 'charge'), canAttackHero: false, divineShield: hasKeyword(card, 'divine_shield') })
+      player.board.push({ instanceId: crypto.randomUUID(), card: { ...card }, baseKeywords: [...(card.keywords || [])], attack: card.current_attack ?? card.attack, health: card.current_health ?? card.health, canAttack: hasKeyword(card, 'charge'), canAttackHero: false, divineShield: hasKeyword(card, 'divine_shield') })
     } else if (!(card.effects ?? []).some(effect => effect.trigger === 'on_play')) {
       dealHeroDamage(next.players[opponentIndex], Math.max(1, card.attack || 2))
     }
@@ -327,8 +338,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
         const source = [...next.players[pending.ownerIndex].board].reverse().find(item => item.card.name === pending.sourceCardName)
         if (!source) return
         source.auraTargetId = instanceId
-      } else if (pending.effect.buff_stat === 'attack') unit.attack += amount
-      else unit.health += amount
+      } else { if (pending.effect.buff_stat === 'attack' || pending.effect.buff_stat === 'both') unit.attack += amount; if (pending.effect.buff_stat === 'health' || pending.effect.buff_stat === 'both') unit.health += amount; unit.card = { ...unit.card, keywords: [...new Set([...(unit.card.keywords || []), ...(pending.effect.buff_keywords || [])])] }; if ((pending.effect.buff_keywords || []).includes('divine_shield')) unit.divineShield = true; if ((pending.effect.buff_keywords || []).includes('charge')) { unit.canAttack = true; unit.canAttackHero = false } }
     } else if (pending.effect.action === 'return_friendly_minion') {
       const [side, instanceId] = target.split(':')
       const targetIndex = Number(side) as 0 | 1
