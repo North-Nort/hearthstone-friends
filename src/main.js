@@ -176,7 +176,7 @@ function applyArenaBounce(playerId,instanceId){
  if(index<0)return false;
  if((player.hand||[]).length>=10){recordArenaEvent('Существо не возвращено: рука '+player.name+' заполнена.');arenaGame.pendingBounce=null;return true}
  const [minion]=player.board.splice(index,1),base=cards.find(card=>String(card.id)===String(minion.id));
- const returned=base?{id:base.id,name:base.name,cost:base.cost??0,attack:base.attack,health:base.health,card_type:base.card_type,art_url:base.art_url,effect:base.effect||null}:{id:minion.id,name:minion.name,cost:minion.cost??0,attack:minion.attack,health:minion.health,card_type:minion.card_type,art_url:minion.art_url,effect:minion.effect||null};
+ const returned=base?{id:base.id,name:base.name,cost:base.cost??0,attack:base.attack,health:base.health,card_type:base.card_type,card_class:base.card_class||'Нейтральный',school_race:base.school_race||'',description:base.description||'',art_url:base.art_url,effect:base.effect||null}:{id:minion.id,name:minion.name,cost:minion.cost??0,attack:minion.attack,health:minion.health,card_type:minion.card_type,card_class:minion.card_class||'Нейтральный',school_race:minion.school_race||'',description:minion.description||'',art_url:minion.art_url,effect:minion.effect||null};
  player.hand.push(returned);arenaGame.pendingBounce=null;arenaGame.message=player.name+' возвращает «'+minion.name+'» в руку.';
  recordArenaEvent(player.name+' возвращает «'+minion.name+'» в руку. Предсмертный хрип не срабатывает.');return true;
 }
@@ -403,6 +403,7 @@ function openCard(card=null){
  $('#add-effect-trigger').onclick=()=>{effectGroups.push({trigger:'',effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});renderGroups()};
  list.addEventListener('change',event=>{
   if(event.target.matches('[data-effect-type]'))syncEffectActionFields(event.target.closest('.effect-action'));
+  if(event.target.matches('[data-destroy-field]')){const row=event.target.closest('[data-destroy-condition]'),operator=row.querySelector('[data-destroy-operator]'),numeric=['attack','health','cost'].includes(event.target.value),options=numeric?[['eq','='],['ne','≠'],['gt','>'],['gte','≥'],['lt','<'],['lte','≤']]:[['eq','='],['ne','≠'],['contains','содержит']];operator.innerHTML=options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')}
  });
  list.addEventListener('click',event=>{
   const group=event.target.closest('[data-effect-group]');if(!group)return;
