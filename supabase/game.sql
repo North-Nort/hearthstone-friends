@@ -156,9 +156,9 @@ begin
   if r.host_id=auth.uid() then raise exception 'Нельзя подключиться к собственной комнате.'; end if;
 
   select coalesce(jsonb_agg(card_id order by random()),'[]'::jsonb) into v_host_cards
-  from (select dc.card_id from game_deck_cards dc where dc.deck_id=r.host_deck_id cross join lateral generate_series(1,dc.quantity)) q;
+  from (select dc.card_id from game_deck_cards dc cross join lateral generate_series(1,dc.quantity) as copies(n) where dc.deck_id=r.host_deck_id) q;
   select coalesce(jsonb_agg(card_id order by random()),'[]'::jsonb) into v_guest_cards
-  from (select dc.card_id from game_deck_cards dc where dc.deck_id=p_deck_id cross join lateral generate_series(1,dc.quantity)) q;
+  from (select dc.card_id from game_deck_cards dc cross join lateral generate_series(1,dc.quantity) as copies(n) where dc.deck_id=p_deck_id) q;
   select nickname into v_host_name from game_profiles where user_id=r.host_id;
   select nickname into v_guest_name from game_profiles where user_id=auth.uid();
 
