@@ -704,3 +704,9 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .effect-add-trigger:hover,.effect-add-action:hover{border-color:var(--accent,#b96c2d);color:var(--accent,#b96c2d)}
 .effect-editor-note{margin:0;color:var(--muted,#8b8178);font-size:12px;line-height:1.5}
 @media(max-width:620px){.effect-editor-grid{grid-template-columns:1fr}.effect-trigger-head{align-items:flex-start}}
+
+
+/* Hearthcards JSON import in the card editor */
+.hearthcards-import{padding:13px 15px;border:1px dashed var(--line,#b9aa99);border-radius:11px;background:rgba(120,90,60,.035);gap:8px}
+.hearthcards-import input[type=file]{max-width:100%;font-size:12px}
+.hearthcards-import .file-hint{line-height:1.5}
