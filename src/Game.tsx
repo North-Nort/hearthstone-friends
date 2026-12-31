@@ -9,6 +9,12 @@ type PlayerState = { id: string; name: string; health: number; armor?: number; m
 type GameState = { players: [PlayerState, PlayerState]; decks: [Card[], Card[]]; turn: number; turnNumber: number; winner: number | null; discover?: { playerIndex: 0 | 1; options: Card[]; sourceCardName: string } | null; targeting?: { ownerIndex: 0 | 1; effect: NonNullable<Card['effects']>[number]; sourceCardName: string } | null }
 
 function hasKeyword(card: Card, keyword: string) { return (card.keywords ?? []).includes(keyword as never) }
+function dealHeroDamage(player: PlayerState, amount: number) {
+  const damage = Math.max(0, amount)
+  const absorbed = Math.min(player.armor ?? 0, damage)
+  player.armor = Math.max(0, (player.armor ?? 0) - absorbed)
+  player.health = Math.max(0, player.health - (damage - absorbed))
+}
 function dealUnitDamage(unit: Unit, amount: number) {
   if (amount <= 0) return false
   if (unit.divineShield) { unit.divineShield = false; return false }
@@ -39,10 +45,10 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
     const enemyIndex: 0 | 1 = ownerIndex === 0 ? 1 : 0
     const enemy = state.players[enemyIndex]
     const amount = Number(effect.amount) || 0
-    if (effect.target === 'enemy_hero') enemy.health = Math.max(0, enemy.health - amount)
-    else if (effect.target === 'friendly_hero') state.players[ownerIndex].health = Math.max(0, state.players[ownerIndex].health - amount)
+    if (effect.target === 'enemy_hero') dealHeroDamage(enemy, amount)
+    else if (effect.target === 'friendly_hero') dealHeroDamage(state.players[ownerIndex], amount)
     else if (effect.target === 'all_enemies' || effect.target === 'all_enemy_minions') {
-      if (effect.target === 'all_enemies') enemy.health = Math.max(0, enemy.health - amount)
+      if (effect.target === 'all_enemies') dealHeroDamage(enemy, amount)
       enemy.board.forEach(unit => { if (dealUnitDamage(unit, amount) && unit.health <= 0) resolveCardEffects(state, enemyIndex, unit.card, 'deathrattle') })
       enemy.board = enemy.board.filter(unit => unit.health > 0)
     } else if (effect.target === 'all_minions') {
@@ -51,7 +57,7 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
       const targets = [...enemy.board.map(unit => ({ unit })), ...(enemy.health > 0 ? [{ hero: true as const }] : [])]
       const picked = targets[Math.floor(Math.random() * targets.length)]
       if (picked && 'unit' in picked) { if (dealUnitDamage(picked.unit, amount) && picked.unit.health <= 0) resolveCardEffects(state, enemyIndex, picked.unit.card, 'deathrattle'); enemy.board = enemy.board.filter(unit => unit.health > 0) }
-      else if (picked) enemy.health = Math.max(0, enemy.health - amount)
+      else if (picked) dealHeroDamage(enemy, amount)
     } else if (effect.target === 'selected_enemy' || effect.target === 'selected_minion') {
       state.targeting = { ownerIndex, effect, sourceCardName: card.name }
     }
@@ -185,7 +191,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       if (player.board.length >= 7) { setMessage('На поле может быть не больше 7 существ.'); return }
       player.board.push({ instanceId: crypto.randomUUID(), card, attack: card.current_attack ?? card.attack, health: card.current_health ?? card.health, canAttack: hasKeyword(card, 'charge'), canAttackHero: false, divineShield: hasKeyword(card, 'divine_shield') })
     } else if (!(card.effects ?? []).some(effect => effect.trigger === 'on_play')) {
-      next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - Math.max(1, card.attack || 2))
+      dealHeroDamage(next.players[opponentIndex], Math.max(1, card.attack || 2))
     }
     setMessage('')
     resolveCardEffects(next, myPlayerIndex, card, 'on_play')
@@ -215,7 +221,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (target === 'hero' && !attacker.canAttackHero) { setMessage('Это существо пока может атаковать только других существ.'); return }
     attacker.canAttack = false
     if (target === 'hero') {
-      next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - attacker.card.attack)
+      dealHeroDamage(next.players[opponentIndex], attacker.card.attack)
     } else {
       const defender = next.players[opponentIndex].board.find(u => u.instanceId === target)
       if (!defender) return
@@ -253,7 +259,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     if (!pending) return
     const enemyIndex: 0 | 1 = pending.ownerIndex === 0 ? 1 : 0
     const amount = Number(pending.effect.amount) || 0
-    if (target === 'hero') next.players[enemyIndex].health = Math.max(0, next.players[enemyIndex].health - amount)
+    if (target === 'hero') dealHeroDamage(next.players[enemyIndex], amount)
     else {
       const [side, instanceId] = target.split(':')
       const targetIndex = Number(side) as 0 | 1
@@ -275,7 +281,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     const player = next.players[myPlayerIndex]
     player.mana -= 3
     player.heroPowerUsed = true
-    next.players[opponentIndex].health = Math.max(0, next.players[opponentIndex].health - 2)
+    dealHeroDamage(next.players[opponentIndex], 2)
     if (next.players[opponentIndex].health <= 0) next.winner = myIndex
     setMessage('')
     await publish(next)
