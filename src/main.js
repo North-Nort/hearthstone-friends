@@ -4,7 +4,7 @@ import './styles.css';
 const $ = s => document.querySelector(s);
 const esc = (v='') => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const baseClasses=[{name:'Нейтральный'},{name:'Воин'}];
-let cards=[], classes=[...baseClasses], supabase=null, shared=false, editingId=null, search='', activeClass='Все классы', toastTimer;
+let cards=[], classes=[...baseClasses], supabase=null, shared=false, dbError=null, editingId=null, search='', activeClass='Все классы', toastTimer;
 const DEFAULT_SUPABASE_CONFIG={url:'https://jyemijuvqisdcpucrtvr.supabase.co',key:'sb_publishable_KQ1HF3Pkx34kE95LknwFaw_WDU7dc35'};
 const savedConfig=()=>{try{return {...DEFAULT_SUPABASE_CONFIG,...(JSON.parse(localStorage.getItem('ths-config')||'{}'))}}catch{return DEFAULT_SUPABASE_CONFIG}};
 const localCards=()=>{try{return JSON.parse(localStorage.getItem('ths-cards')||'[]')}catch{return []}};
@@ -13,12 +13,12 @@ const saveLocal=()=>{localStorage.setItem('ths-cards',JSON.stringify(cards));loc
 function notify(m){const el=$('#toast');if(!el)return;el.textContent=m;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200)}
 function configClient(c){if(c.url&&c.key){supabase=createClient(c.url,c.key);return true}supabase=null;return false}
 async function loadData(){
- shared=configClient(savedConfig());
+ dbError=null;shared=configClient(savedConfig());
  if(shared){try{
   const [a,b]=await Promise.all([supabase.from('cards').select('*').order('created_at',{ascending:false}),supabase.from('card_classes').select('*').order('name')]);
   if(a.error)throw a.error;if(b.error)throw b.error;
   cards=a.data||[];classes=[...baseClasses,...(b.data||[]).filter(x=>!baseClasses.some(d=>d.name===x.name))];
- }catch(e){shared=false;cards=localCards();classes=localClasses();notify('Ошибка общей базы: '+e.message);console.error(e)}}
+ }catch(e){dbError=e;shared=false;cards=localCards();classes=localClasses();notify('Ошибка общей базы: '+e.message);console.error(e)}}
  else{cards=localCards();classes=localClasses()}
  render();
 }
@@ -31,13 +31,13 @@ function cardMarkup(c){
 }
 function render(){
  const filtered=cards.filter(c=>(activeClass==='Все классы'||(c.card_class||'Нейтральный')===activeClass)&&[c.name,c.description,c.card_type,c.school_race,c.card_class].join(' ').toLowerCase().includes(search.toLowerCase()));
- $('#app').innerHTML=`<div class="ambient"></div><header class="topbar"><a class="brand" href="#"><span class="brand-mark">T</span><span>Text<span>Hearthstone</span></span></a><div class="top-actions"><span class="db-status ${shared?'connected':'local'}"><i></i>${shared?'Общая база':'Локальный режим'}</span><button class="settings-btn" id="settings">Настройки базы</button></div></header><main>
+ $('#app').innerHTML=`<div class="ambient"></div><header class="topbar"><a class="brand" href="#"><span class="brand-mark">T</span><span>Text<span>Hearthstone</span></span></a><div class="top-actions"><span class="db-status ${shared?'connected':'local'}"><i></i>${shared?'Общая база':dbError?'Ошибка базы':'Подключение…'}</span></div></header><main>
  <section class="hero"><div class="eyebrow"><span></span> БИБЛИОТЕКА КАРТ</div><h1>Коллекция, которая<br><em>всегда под рукой.</em></h1><p>Общая библиотека карт Hearthstone. Добавляй, редактируй и находи нужное.</p><div class="hero-actions"><button class="primary-btn" id="add-card">＋ Добавить карту</button><span class="card-count">${cards.length} ${plural(cards.length,'карта','карты','карт')} в коллекции</span></div></section>
  <section class="library"><div class="section-heading"><div><div class="eyebrow">АРХИВ</div><h2>Все карты</h2></div><div class="search-wrap"><span>⌕</span><input id="search" placeholder="Поиск по названию, описанию..." value="${esc(search)}"></div></div>
  <div class="filters"><button class="filter ${activeClass==='Все классы'?'active':''}" data-class="Все классы">Все классы <b>${cards.length}</b></button>${classes.map(x=>{const n=className(x);return `<button class="filter ${activeClass===n?'active':''}" data-class="${esc(n)}">${classBadge(n)}${esc(n)} <b>${cards.filter(c=>(c.card_class||'Нейтральный')===n).length}</b></button>`}).join('')}<button class="add-class" id="add-class">＋ Создать класс</button></div>
  ${filtered.length?'<div class="card-grid">'+filtered.map(cardMarkup).join('')+'</div>':'<div class="empty"><div class="empty-icon">✧</div><h3>'+(cards.length?'Ничего не найдено':'Здесь пока пусто')+'</h3><p>'+(cards.length?'Попробуй изменить запрос или выбрать другой класс.':'Добавь первую карту — и начни собирать свою библиотеку.')+'</p>'+(cards.length?'':'<button class="primary-btn" id="empty-add">＋ Добавить первую карту</button>')+'</div>'}
  </section><footer><span>TEXTHEARTHSTONE</span><span>Собираем знания. Сохраняем легенды.</span></footer></main><div id="modal-root"></div><div id="toast" class="toast"></div>`;
- $('#settings').onclick=openSettings;$('#add-card').onclick=()=>openCard();$('#empty-add')?.addEventListener('click',()=>openCard());$('#add-class').onclick=openClass;
+ $('#add-card').onclick=()=>openCard();$('#empty-add')?.addEventListener('click',()=>openCard());$('#add-class').onclick=openClass;
  $('#search').addEventListener('input',e=>{search=e.target.value;const p=e.target.selectionStart;render();$('#search').focus();$('#search').setSelectionRange(p,p)});
  document.querySelectorAll('[data-class]').forEach(b=>b.onclick=()=>{activeClass=b.dataset.class;render()});
  document.querySelectorAll('.edit-card').forEach(b=>b.onclick=()=>openCard(cards.find(c=>String(c.id)===b.dataset.id)));
@@ -72,12 +72,13 @@ async function saveCard(e){
   const data={name:f.get('name').trim(),cost:Number(f.get('cost')||0),attack:f.get('attack')===''?null:Number(f.get('attack')),health:f.get('health')===''?null:Number(f.get('health')),card_type:f.get('card_type'),card_class:f.get('card_class'),school_race:f.get('school_race').trim()};
   if(!data.name)throw new Error('Укажи название карты.');
   const art=await uploadImage(f.get('art'),'cards');if(art)data.art_url=art;
-  if(shared){const q=editingId?supabase.from('cards').update(data).eq('id',editingId):supabase.from('cards').insert(data);const {error}=await q;if(error)throw error;const {data:rows,error:re}=await supabase.from('cards').select('*').order('created_at',{ascending:false});if(re)throw re;cards=rows||[]}
-  else{if(editingId)cards=cards.map(c=>String(c.id)===String(editingId)?{...c,...data}:c);else cards.unshift({...data,id:crypto.randomUUID(),created_at:new Date().toISOString()});saveLocal()}
+  if(!shared)throw new Error(dbError?.message||'Общая база не подключена. Обнови страницу и проверь доступ Supabase.');
+  {const q=editingId?supabase.from('cards').update(data).eq('id',editingId):supabase.from('cards').insert(data);const {error}=await q;if(error)throw error;const {data:rows,error:re}=await supabase.from('cards').select('*').order('created_at',{ascending:false});if(re)throw re;cards=rows||[]}
+
   closeModal();render();notify('Карта сохранена');
  }catch(err){notify('Не удалось сохранить: '+err.message);submit.disabled=false;submit.textContent='Повторить сохранение';console.error(err)}
 }
-async function deleteCard(id){if(!confirm('Удалить эту карту? Это действие нельзя отменить.'))return;try{if(shared){const {error}=await supabase.from('cards').delete().eq('id',id);if(error)throw error}cards=cards.filter(c=>String(c.id)!==String(id));if(!shared)saveLocal();render();notify('Карта удалена')}catch(e){notify('Ошибка удаления: '+e.message)}}
+async function deleteCard(id){if(!confirm('Удалить эту карту? Это действие нельзя отменить.'))return;try{if(!shared)throw new Error(dbError?.message||'Общая база не подключена. Удаление отменено.');const {error}=await supabase.from('cards').delete().eq('id',id);if(error)throw error;cards=cards.filter(c=>String(c.id)!==String(id));render();notify('Карта удалена')}catch(e){notify('Ошибка удаления: '+e.message)}}
 function openClass(cls=null){
  const isEdit=!!cls;modal(`<form class="modal" id="class-form"><div class="modal-head"><div><div class="eyebrow">КЛАСС КОЛЛЕКЦИИ</div><h2>${isEdit?'Настроить класс':'Новый класс'}</h2></div><button type="button" class="close" id="close-modal">×</button></div>
  <label class="field full">Название класса<input name="name" required maxlength="50" placeholder="Например, Маг" value="${esc(cls?className(cls):'')}"></label>
@@ -92,17 +93,14 @@ function openClass(cls=null){
    if(!isEdit&&classes.some(x=>className(x).toLowerCase()===name.toLowerCase()))throw new Error('Такой класс уже существует.');
    if(isEdit&&name!==className(cls)&&classes.some(x=>className(x).toLowerCase()===name.toLowerCase()))throw new Error('Такой класс уже существует.');
    const data={name,portrait_url:await uploadImage(f.get('portrait'),'classes/portraits')||cls?.portrait_url||null,ability_url:await uploadImage(f.get('ability'),'classes/abilities')||cls?.ability_url||null};
-   if(shared){
+   if(!shared)throw new Error(dbError?.message||'Общая база не подключена. Класс не сохранён.');
+   {
     if(isEdit){const id=cls.id;if(!id)throw new Error('Этот встроенный класс нельзя переименовать.');const {error}=await supabase.from('card_classes').update(data).eq('id',id);if(error)throw error;if(name!==className(cls)){const {error:ce}=await supabase.from('cards').update({card_class:name}).eq('card_class',className(cls));if(ce)throw ce}}
     else{const {error}=await supabase.from('card_classes').insert(data);if(error)throw error}
    }
    classes=isEdit?classes.map(x=>x===cls?{...x,...data}:x):[...classes,data];
-   if(!shared)saveLocal();activeClass=name;closeModal();render();notify('Класс сохранён');
+   activeClass=name;closeModal();render();notify('Класс сохранён');
   }catch(err){notify('Не удалось сохранить класс: '+err.message);btn.disabled=false;btn.textContent='Повторить сохранение';console.error(err)}
  };
-}
-function openSettings(){const c=savedConfig();modal(`<form class="modal settings-modal" id="settings-form"><div class="modal-head"><div><div class="eyebrow">ПОДКЛЮЧЕНИЕ</div><h2>Общая база данных</h2></div><button type="button" class="close" id="close-modal">×</button></div><p class="settings-copy">Подключи Supabase, чтобы все посетители работали с общей базой и могли загружать арты. Используй только публичный anon/publishable key, не service_role.</p><label class="field full">Project URL<input name="url" type="url" placeholder="https://xxxx.supabase.co" value="${esc(c.url||'')}"></label><label class="field full">Anon / publishable key<textarea name="key" rows="3" placeholder="Публичный ключ Supabase">${esc(c.key||'')}</textarea></label><div class="setup-note">Перед подключением выполни полный SQL из <code>supabase/schema.sql</code> в SQL Editor Supabase. Он создаст таблицы, поля изображений и открытое хранилище.</div><div class="modal-actions"><button type="button" class="secondary-btn" id="local-mode">Локальный режим</button><button class="primary-btn" type="submit">Подключить базу</button></div></form>`);
- $('#local-mode').onclick=()=>{localStorage.setItem('ths-config',JSON.stringify({url:'',key:''}));closeModal();loadData()};
- $('#settings-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),cfg={url:f.get('url').trim(),key:f.get('key').trim()};if(!cfg.url||!cfg.key){notify('Нужны оба значения');return}localStorage.setItem('ths-config',JSON.stringify(cfg));closeModal();await loadData()};
 }
 render();loadData();
