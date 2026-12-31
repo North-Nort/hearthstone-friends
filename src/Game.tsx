@@ -178,7 +178,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
   }
 
   async function endTurn() {
-    if (!game || !isMyTurn || game.discover || game.targeting) return
+    if (!game || !isMyTurn) return
     const next = structuredClone(game)
     const nextIndex = opponentIndex
     const p = next.players[nextIndex]
@@ -189,7 +189,6 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     p.board = p.board.map(u => ({ ...u, canAttack: true, canAttackHero: true }))
     next.turn = nextIndex
     next.turnNumber += 1
-    refreshAuras(next)
     await publish(next)
   }
 
