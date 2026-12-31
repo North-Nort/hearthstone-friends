@@ -8,7 +8,7 @@ const $ = (selector, root) => root.querySelector(selector);
 export function initGame({ supabase, getCards, notify }) {
   const root = document.querySelector('#game-view');
   if (!root || !supabase) return;
-  let user = null, nickname = '', decks = [], room = null, match = null, activeView = 'decks', busy = false, pollHandle = null;
+  let user = null, nickname = '', decks = [], room = null, match = null, activeView = 'decks', busy = false, pollHandle = null, selectedAttacker = null;
   const call = async (name, args = {}) => {
     const { data, error } = await supabase.rpc(name, args);
     if (error) throw error;
@@ -98,7 +98,7 @@ export function initGame({ supabase, getCards, notify }) {
     return `<div class="game-panel room-status"><div><h3>Комната ${esc(room.code)}</h3><p class="muted">Статус: ${room.status==='waiting'?'Ожидание второго игрока':room.status==='playing'?'Матч начат':'Завершена'}</p></div><button class="secondary-btn" id="copy-code">Копировать код</button>${room.status==='playing'?'<button class="primary-btn" id="open-match">Открыть матч</button>':'<p class="muted">Ожидаем подключения соперника. Страница обновляет состояние комнаты автоматически при открытии раздела.</p>'}</div>`;
   }
   function bindRoom() {
-    $('#copy-code',root)?.addEventListener('click',()=>navigator.clipboard?.writeText(room.code).then(()=>notify('Код скопирован')));
+    $('#copy-code',root)?.addEventListener('click',()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(room.code).then(()=>notify('Код скопирован')).catch(()=>notify('Код комнаты: '+room.code));else notify('Код комнаты: '+room.code)});
     $('#open-match',root)?.addEventListener('click',async()=>{try{match=await call('game_get_match',{p_room_id:room.id});activeView='match';render()}catch(e){showError(e)}});
   }
   async function refreshRoom() { const {data,error}=await supabase.from('game_rooms').select('*').eq('id',room.id).single(); if(error)throw error; room=data; }
@@ -106,16 +106,21 @@ export function initGame({ supabase, getCards, notify }) {
     if(!match) return renderRooms();
     const state=match.state, me=user.id, mine=state.players[me], opponentId=Object.keys(state.players).find(id=>id!==me), opponent=state.players[opponentId];
     const cardById=id=>getCards().find(c=>c.id===id)||{};
-    const creature=(c, friendly)=>`<div class="battle-minion"><b>${esc(cardById(c.card_id).name||c.name||'Существо')}</b><small>${c.attack} атаки</small><strong>${c.health} здоровья</strong>${friendly&&c.can_attack?'<button data-attack="'+c.instance_id+'">Атаковать</button>':''}</div>`;
+    const creature=(c, friendly)=>`<div class="battle-minion"><b>${esc(cardById(c.card_id).name||c.name||'Существо')}</b><small>${c.attack} атаки</small><strong>${c.health} здоровья</strong>${friendly&&c.can_attack?'<button data-attack="'+c.instance_id+'">'+(selectedAttacker===c.instance_id?'Выбрано':'Атаковать')+'</button>':''}${!friendly&&selectedAttacker?'<button data-target="'+c.instance_id+'">Выбрать целью</button>':''}</div>`;
+    const myTurn=state.turn_player===me;
+    const winner=state.winner&&state.winner!=='null'?(state.winner==='draw'?'Ничья':state.winner===me?'Вы победили':'Вы проиграли'):'';
     $('#game-content',root).innerHTML = `<div class="battle-board">
-      <div class="battle-player enemy"><h3>${esc(opponent.nickname)} · <span class="health-stat">♥ ${opponent.health}</span></h3><div class="battle-board-row">${opponent.board.map(c=>creature(c,false)).join('')}</div></div>
-      <div class="battle-center"><span>${state.turn_player===me?'Ваш ход':'Ход соперника'}</span><b>${mine.mana}/${mine.max_mana} маны</b><span>Ход ${state.turn_number}</span></div>
+      ${winner?'<div class="game-panel"><h3>'+esc(winner)+'</h3><button class="secondary-btn" id="back-rooms">К комнатам</button></div>':''}
+      <div class="battle-player enemy"><h3>${esc(opponent.nickname)} · <span class="health-stat">♥ ${opponent.health}</span> ${selectedAttacker?'<button class="small-btn" data-target="hero">Атаковать героя</button>':''}</h3><div class="battle-board-row">${opponent.board.map(c=>creature(c,false)).join('')}</div></div>
+      <div class="battle-center"><span>${myTurn?'Ваш ход':'Ход соперника'}</span><b>${mine.mana}/${mine.max_mana} маны</b><span>Ход ${state.turn_number}</span></div>
       <div class="battle-player"><h3>${esc(mine.nickname)} · <span class="health-stat">♥ ${mine.health}</span></h3><div class="battle-board-row">${mine.board.map(c=>creature(c,true)).join('')}</div></div>
-      <div class="game-panel hand-panel"><h3>Ваша рука (${mine.hand.length}/10)</h3><div class="hand-row">${mine.hand.map((c,i)=>{const info=cardById(c.card_id);return `<button class="hand-card" data-play="${c.instance_id}" ${state.turn_player!==me||mine.mana<info.cost?'disabled':''}><small>${info.cost??'?'} маны</small><b>${esc(info.name||'Карта')}</b><span>${info.attack??0}/${info.health??0}</span></button>`}).join('')}</div><button class="primary-btn" id="end-turn" ${state.turn_player!==me?'disabled':''}>Завершить ход</button></div>
+      <div class="game-panel hand-panel"><h3>Ваша рука (${mine.hand.length}/10)</h3><div class="hand-row">${mine.hand.map(c=>{const info=cardById(c.card_id);return `<button class="hand-card" data-play="${c.instance_id}" ${!myTurn||mine.mana<(info.cost||0)||winner?'disabled':''}><small>${info.cost??'?'} маны</small><b>${esc(info.name||'Карта')}</b><span>${info.attack??0}/${info.health??0}</span></button>`}).join('')}</div><button class="primary-btn" id="end-turn" ${!myTurn||winner?'disabled':''}>Завершить ход</button></div>
     </div>`;
+    $('#back-rooms',root)?.addEventListener('click',()=>{selectedAttacker=null;activeView='rooms';render()});
     root.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>act('game_play_minion',{p_room_id:room.id,p_instance_id:b.dataset.play}));
-    root.querySelectorAll('[data-attack]').forEach(b=>b.onclick=()=>{const target=prompt('Введи ID существа противника для атаки, либо HERO для атаки героя:');if(target)act('game_attack',{p_room_id:room.id,p_attacker_id:b.dataset.attack,p_target:target==='HERO'?'hero':target});});
-    $('#end-turn',root).onclick=()=>act('game_end_turn',{p_room_id:room.id});
+    root.querySelectorAll('[data-attack]').forEach(b=>b.onclick=()=>{selectedAttacker=b.dataset.attack;renderMatch()});
+    root.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{if(!selectedAttacker)return;const target=b.dataset.target;act('game_attack',{p_room_id:room.id,p_attacker_id:selectedAttacker,p_target:target});selectedAttacker=null;});
+    $('#end-turn',root).onclick=()=>{selectedAttacker=null;act('game_end_turn',{p_room_id:room.id})};
   }
   async function act(name,args) { try { setBusy(true); match=await call(name,args); render(); } catch(e){showError(e)} finally{setBusy(false)} }
   function render() {
@@ -123,7 +128,7 @@ export function initGame({ supabase, getCards, notify }) {
     if(pollHandle) clearInterval(pollHandle); pollHandle=null;
     if(activeView==='decks') renderDecks();
     else if(activeView==='rooms') { renderRooms(); if(room?.id) pollHandle=setInterval(async()=>{try{const next=await call('game_get_room',{p_room_id:room.id});if(next.status!==room.status){room=next;render()} }catch{}},2500); }
-    else renderMatch();
+    else { renderMatch(); if(room?.id) pollHandle=setInterval(async()=>{try{const next=await call('game_get_match',{p_room_id:room.id});match=next;renderMatch();}catch{}},1800); }
   }
   async function init() {
     try { await ensureGuest(); await loadDecks(); render(); }
