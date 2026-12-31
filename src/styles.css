@@ -247,3 +247,88 @@ footer span,footer span:last-child{color:#aeb8c4!important}
 .arena-own-cards .arena-card-face:hover,.arena-own-cards .arena-card-face:focus-visible{width:128px;height:184px;min-width:128px;flex-basis:128px;padding:0;gap:0}
 .arena-own-cards .arena-card-face:hover>img,.arena-own-cards .arena-card-face:focus-visible>img{width:100%;height:100%;flex-basis:auto}
 @media(max-width:700px){.arena-own-cards .arena-card-face:hover,.arena-own-cards .arena-card-face:focus-visible{width:94px;height:140px;min-width:94px;flex-basis:94px}}
+
+
+/* Final arena sizing and stat badge alignment */
+.arena-own-cards .arena-card-face:hover,
+.arena-own-cards .arena-card-face:focus-visible {
+  transform: scale(2) !important;
+  width:128px;height:184px;min-width:128px;flex-basis:128px;
+  padding:0;gap:0;
+}
+.arena-own-cards .arena-card-face:hover>img,
+.arena-own-cards .arena-card-face:focus-visible>img {
+  width:100%;height:100%;flex-basis:auto;
+}
+.arena-own-cards .arena-card-face>span {
+  box-sizing:border-box;
+  width:32px;height:32px;
+  padding:0;margin:0;
+  line-height:1;
+  text-align:center;
+  justify-content:center;
+  align-items:center;
+  font-variant-numeric:tabular-nums;
+}
+.arena-own-cards .arena-card-face .arena-card-cost {
+  width:36px;height:34px;
+  left:-8px;top:-8px;
+  border-radius:0;
+  clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+}
+.arena-own-cards .arena-card-face .arena-card-attack {left:-8px;bottom:-8px}
+.arena-own-cards .arena-card-face .arena-card-health {right:-8px;bottom:-8px}
+
+.arena-minion {
+  box-sizing:border-box;
+  width:152px !important;
+  height:176px !important;
+  min-height:176px !important;
+  flex:0 0 152px !important;
+  padding:0 !important;
+  border-radius:9px;
+}
+.arena-minion-rows {
+  min-height:390px;
+  grid-template-rows:minmax(176px,auto) minmax(176px,auto);
+  gap:12px;
+}
+.arena-minion-row {min-height:176px;gap:14px}
+.arena-minion>span.minion-mana,
+.arena-minion>span.minion-attack,
+.arena-minion>span.minion-health {
+  box-sizing:border-box;
+  width:28px;height:28px;
+  min-width:28px;
+  padding:0;margin:0;
+  display:grid !important;
+  place-items:center !important;
+  text-align:center;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+  font-size:13px;
+}
+.arena-minion>.minion-mana {
+  width:32px;height:30px;
+  top:-7px;left:-7px;
+  border-radius:0;
+  clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+}
+.arena-minion>.minion-attack {left:-7px;bottom:-7px}
+.arena-minion>.minion-health {right:-7px;bottom:-7px}
+@media(max-width:700px) {
+  .arena-own-cards .arena-card-face:hover,
+  .arena-own-cards .arena-card-face:focus-visible {
+    transform:scale(2) !important;
+    width:94px;height:140px;min-width:94px;flex-basis:94px;
+  }
+  .arena-minion {
+    width:120px !important;height:140px !important;
+    min-height:140px !important;flex-basis:120px !important;
+  }
+  .arena-minion-rows {
+    min-height:310px;
+    grid-template-rows:minmax(140px,auto) minmax(140px,auto);
+  }
+  .arena-minion-row {min-height:140px;gap:9px}
+}
