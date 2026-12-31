@@ -26,14 +26,14 @@ function resolveCardEffects(state: GameState, ownerIndex: 0 | 1, card: Card, tri
     else if (effect.target === 'friendly_hero') state.players[ownerIndex].health = Math.max(0, state.players[ownerIndex].health - amount)
     else if (effect.target === 'all_enemies' || effect.target === 'all_enemy_minions') {
       if (effect.target === 'all_enemies') enemy.health = Math.max(0, enemy.health - amount)
-      enemy.board.forEach(unit => dealUnitDamage(unit, amount))
+      enemy.board.forEach(unit => { if (dealUnitDamage(unit, amount) && unit.health <= 0) resolveCardEffects(state, enemyIndex, unit.card, 'deathrattle') })
       enemy.board = enemy.board.filter(unit => unit.health > 0)
     } else if (effect.target === 'all_minions') {
-      state.players.forEach(player => { player.board.forEach(unit => dealUnitDamage(unit, amount)); player.board = player.board.filter(unit => unit.health > 0) })
+      state.players.forEach((player, index) => { const playerIndex = index as 0 | 1; player.board.forEach(unit => { if (dealUnitDamage(unit, amount) && unit.health <= 0) resolveCardEffects(state, playerIndex, unit.card, 'deathrattle') }); player.board = player.board.filter(unit => unit.health > 0) })
     } else if (effect.target === 'random_enemy') {
       const targets = [...enemy.board.map(unit => ({ unit })), ...(enemy.health > 0 ? [{ hero: true as const }] : [])]
       const picked = targets[Math.floor(Math.random() * targets.length)]
-      if (picked && 'unit' in picked) { dealUnitDamage(picked.unit, amount); enemy.board = enemy.board.filter(unit => unit.health > 0) }
+      if (picked && 'unit' in picked) { if (dealUnitDamage(picked.unit, amount) && picked.unit.health <= 0) resolveCardEffects(state, enemyIndex, picked.unit.card, 'deathrattle'); enemy.board = enemy.board.filter(unit => unit.health > 0) }
       else if (picked) enemy.health = Math.max(0, enemy.health - amount)
     } else if (effect.target === 'selected_enemy' || effect.target === 'selected_minion') {
       state.targeting = { ownerIndex, effect, sourceCardName: card.name }
@@ -223,7 +223,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
   }
 
   async function chooseEffectTarget(target: 'hero' | string) {
-    if (!game?.targeting || !isMyTurn) return
+    if (!game?.targeting || game.targeting.ownerIndex !== myPlayerIndex) return
     const next = structuredClone(game)
     const pending = next.targeting
     if (!pending) return
@@ -231,18 +231,20 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
     const amount = Number(pending.effect.amount) || 0
     if (target === 'hero') next.players[enemyIndex].health = Math.max(0, next.players[enemyIndex].health - amount)
     else {
-      const unit = next.players[enemyIndex].board.find(item => item.instanceId === target)
+      const [side, instanceId] = target.split(':')
+      const targetIndex = Number(side) as 0 | 1
+      const unit = next.players[targetIndex].board.find(item => item.instanceId === instanceId)
       if (!unit) return
-      dealUnitDamage(unit, amount)
-      next.players[enemyIndex].board = next.players[enemyIndex].board.filter(item => item.health > 0)
+      if (dealUnitDamage(unit, amount) && unit.health <= 0) resolveCardEffects(next, targetIndex, unit.card, 'deathrattle')
+      next.players[targetIndex].board = next.players[targetIndex].board.filter(item => item.health > 0)
     }
     next.targeting = null
-    if (next.players[enemyIndex].health <= 0) next.winner = myIndex
+    if (next.players[enemyIndex].health <= 0) next.winner = pending.ownerIndex
     await publish(next)
   }
 
   async function useHeroPower() {
-    if (!game || !mine || !isMyTurn || !room || game.discover) return
+    if (!game || !mine || !isMyTurn || !room || game.discover || game.targeting) return
     if (mine.heroPowerUsed) { setMessage('Сила героя уже использована в этом ходу.'); return }
     if (mine.mana < 3) { setMessage('Для силы героя нужно 3 маны.'); return }
     const next = structuredClone(game)
@@ -256,7 +258,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
   }
 
   async function endTurn() {
-    if (!game || !isMyTurn || game.discover) return
+    if (!game || !isMyTurn || game.discover || game.targeting) return
     const next = structuredClone(game)
     const nextIndex = opponentIndex
     const p = next.players[nextIndex]
@@ -306,14 +308,14 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       </div>
       <div className="board-row opponent-board">{opponent.board.length ? opponent.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`Цель: ${u.card.name}, здоровье ${u.health}`} className="unit-card enemy-unit image-unit-card" onClick={() => selected && attack(u.instanceId, selected)}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}{selected && <small className="target-hint">Выбрать целью</small>}<span className="unit-attack-overlay">{u.attack}</span><span className="unit-health-overlay">{u.health}</span>{u.divineShield && <span className="keyword-bubble-overlay" title="Божественный щит">✦</span>}{hasKeyword(u.card, 'taunt') && <span className="keyword-taunt-overlay" title="Провокация">🛡</span>}{hasKeyword(u.card, 'charge') && <span className="keyword-charge-overlay" title="Натиск">⚡</span>}{(u.card.effects ?? []).some(effect => effect.trigger === 'deathrattle') && <span className="deathrattle-skull" title="Предсмертный хрип">☠</span>}</button>) : <div className="empty-board">Поле соперника пусто</div>}</div>
       <div className="battle-divider"><span>ПОЛЕ БОЯ</span></div>
-      <div className="board-row my-board">{mine.board.length ? mine.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`${u.card.name}, здоровье ${u.health}. ${u.canAttack ? 'Готов к атаке' : 'Ожидание'}`} className={`unit-card image-unit-card ${u.canAttack && isMyTurn ? 'ready-unit' : ''} ${selected === u.instanceId ? 'selected-unit' : ''}`} onClick={() => u.canAttack && isMyTurn ? setSelected(selected === u.instanceId ? null : u.instanceId) : undefined}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}<span className="unit-attack-overlay">{u.attack}</span><span className="unit-health-overlay">{u.health}</span>{u.divineShield && <span className="keyword-bubble-overlay" title="Божественный щит">✦</span>}{hasKeyword(u.card, 'taunt') && <span className="keyword-taunt-overlay" title="Провокация">🛡</span>}{hasKeyword(u.card, 'charge') && <span className="keyword-charge-overlay" title="Натиск">⚡</span>}</button>) : <div className="empty-board">Твои существа появятся здесь</div>}</div>
+      <div className="board-row my-board">{mine.board.length ? mine.board.map(u => <button key={u.instanceId} title={u.card.name} aria-label={`${u.card.name}, здоровье ${u.health}. ${u.canAttack ? 'Готов к атаке' : 'Ожидание'}`} className={`unit-card image-unit-card ${u.canAttack && isMyTurn ? 'ready-unit' : ''} ${selected === u.instanceId ? 'selected-unit' : ''}`} onClick={() => u.canAttack && isMyTurn ? setSelected(selected === u.instanceId ? null : u.instanceId) : undefined}>{cardImageUrl(u.card.image_path) ? <img src={cardImageUrl(u.card.image_path)} alt="" /> : <span className="image-card-fallback">{u.card.name}</span>}<span className="unit-attack-overlay">{u.attack}</span><span className="unit-health-overlay">{u.health}</span>{u.divineShield && <span className="keyword-bubble-overlay" title="Божественный щит">✦</span>}{hasKeyword(u.card, 'taunt') && <span className="keyword-taunt-overlay" title="Провокация">🛡</span>}{hasKeyword(u.card, 'charge') && <span className="keyword-charge-overlay" title="Натиск">⚡</span>}{(u.card.effects ?? []).some(effect => effect.trigger === 'deathrattle') && <span className="deathrattle-skull" title="Предсмертный хрип">☠</span>}</button>) : <div className="empty-board">Твои существа появятся здесь</div>}</div>
       <div className="player-strip my-strip">
         <div className="hero-token">{assetUrl(classAssets?.portrait_path) ? <img src={assetUrl(classAssets?.portrait_path)} alt="Портрет класса"/> : <Shield/>}</div><div className="player-meta"><strong>{mine.name} (ты)</strong><span>Самый обычный класс · Игрок</span></div><div className="hero-health">{mine.health} <small>HP</small></div><div className="mana-pips"><Zap size={14}/>{mine.mana}/{mine.maxMana} МАНЫ</div>
       </div>
       {selected && <div className="attack-hint">Выбери существо соперника или нажми «Атаковать героя».</div>}
       <div className="hand-heading"><strong>ТВОЯ РУКА</strong><span>{mine.hand.length} карт</span></div>
-      <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} title={c.name} aria-label={`Сыграть карту: ${c.name}. Стоимость ${c.mana} маны`} className={`hand-card image-hand-card ${(c.keywords ?? []).includes('divine_shield') ? 'has-divine-shield' : ''} ${(c.keywords ?? []).includes('taunt') ? 'has-taunt' : ''} ${c.mana <= mine.mana && isMyTurn ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || !!game.discover || c.mana > mine.mana}>{cardImageUrl(c.image_path) ? <img src={cardImageUrl(c.image_path)} alt="" /> : <span className="image-card-fallback">{c.name}</span>}<span className="card-mana-overlay">{c.mana}</span>{c.card_type === 'Существо' && <><span className="card-attack-overlay">{c.current_attack ?? c.attack}</span><span className="card-health-overlay">{c.current_health ?? c.health}</span></>}{(c.keywords ?? []).includes('divine_shield') && <span className="card-keyword-bubble" title="Божественный щит">✦</span>}{(c.keywords ?? []).includes('taunt') && <span className="card-keyword-taunt" title="Провокация">🛡</span>}{(c.keywords ?? []).includes('charge') && <span className="card-keyword-charge" title="Натиск">⚡</span>}</button>)}</div>
-      {game.targeting && <div className="discover-overlay"><section className="discover-panel"><div className="eyebrow">☠ ПРЕДСМЕРТНЫЙ ХРИП</div><h2>Выбери цель</h2><p>{game.targeting.sourceCardName}: нанести {game.targeting.effect.amount} урона.</p><div className="discover-options">{opponent.board.map(unit => <button key={unit.instanceId} className="discover-option" onClick={() => chooseEffectTarget(unit.instanceId)}><strong>{unit.card.name}</strong><small>{unit.health} здоровья</small></button>)}{game.targeting.effect.target === 'selected_enemy' && <button className="discover-option" onClick={() => chooseEffectTarget('hero')}><strong>Герой противника</strong><small>{opponent.health} здоровья</small></button>}</div></section></div>}
+      <div className="hand-row">{mine.hand.map((c, i) => <button key={`${c.id}-${i}`} title={c.name} aria-label={`Сыграть карту: ${c.name}. Стоимость ${c.mana} маны`} className={`hand-card image-hand-card ${(c.keywords ?? []).includes('divine_shield') ? 'has-divine-shield' : ''} ${(c.keywords ?? []).includes('taunt') ? 'has-taunt' : ''} ${c.mana <= mine.mana && isMyTurn ? 'playable' : ''}`} onClick={() => playCard(c)} disabled={!isMyTurn || !!game.discover || !!game.targeting || c.mana > mine.mana}>{cardImageUrl(c.image_path) ? <img src={cardImageUrl(c.image_path)} alt="" /> : <span className="image-card-fallback">{c.name}</span>}<span className="card-mana-overlay">{c.mana}</span>{c.card_type === 'Существо' && <><span className="card-attack-overlay">{c.current_attack ?? c.attack}</span><span className="card-health-overlay">{c.current_health ?? c.health}</span></>}{(c.keywords ?? []).includes('divine_shield') && <span className="card-keyword-bubble" title="Божественный щит">✦</span>}{(c.keywords ?? []).includes('taunt') && <span className="card-keyword-taunt" title="Провокация">🛡</span>}{(c.keywords ?? []).includes('charge') && <span className="card-keyword-charge" title="Натиск">⚡</span>}</button>)}</div>
+      {game.targeting && <div className="discover-overlay"><section className="discover-panel"><div className="eyebrow">☠ ПРЕДСМЕРТНЫЙ ХРИП</div><h2>{game.targeting.ownerIndex === myPlayerIndex ? 'Выбери цель' : 'Соперник выбирает цель'}</h2><p>{game.targeting.sourceCardName}: нанести {game.targeting.effect.amount} урона.</p>{game.targeting.ownerIndex === myPlayerIndex && <div className="discover-options">{(game.targeting.effect.target === 'selected_minion' ? [...mine.board.map(unit => ({unit,side:myPlayerIndex})), ...opponent.board.map(unit => ({unit,side:opponentIndex}))] : opponent.board.map(unit => ({unit,side:opponentIndex}))).map(({unit,side}) => <button key={`${side}:${unit.instanceId}`} className="discover-option" onClick={() => chooseEffectTarget(`${side}:${unit.instanceId}`)}><strong>{unit.card.name}</strong><small>{unit.health} здоровья</small></button>)}{game.targeting.effect.target === 'selected_enemy' && <button className="discover-option" onClick={() => chooseEffectTarget('hero')}><strong>Герой противника</strong><small>{opponent.health} здоровья</small></button>}</div>}</section></div>}
       {game.discover && <div className="discover-overlay">
         <section className="discover-panel">
           <div className="eyebrow">РАСКОПКА</div>
@@ -327,7 +329,7 @@ export default function Game({ cards, selectedDeck, onBack }: { cards: Card[]; s
       </div>}
       <div className="battle-controls">
         <button className="hero-power-button secondary-button" title={classAssets?.hero_power_text || 'Наносит 2 урона герою противника'} disabled={!isMyTurn || !!game.discover || !!game.targeting || mine.heroPowerUsed || mine.mana < 3 || game.winner !== null} onClick={useHeroPower}>{assetUrl(classAssets?.hero_power_path) ? <img src={assetUrl(classAssets?.hero_power_path)} alt=""/> : <Zap size={18}/>}<span><strong>{classAssets?.hero_power_name || 'Сила героя'}</strong><small>3 маны · 2 урона</small></span></button>
-        <button className="secondary-button" disabled={!selected || !isMyTurn || !!game.discover} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
+        <button className="secondary-button" disabled={!selected || !isMyTurn || !!game.discover || !!game.targeting} onClick={() => selected && attack('hero', selected)}><Swords size={15}/> Атаковать героя</button>
         <button className="primary-button" disabled={!isMyTurn || !!game.discover || !!game.targeting || game.winner !== null} onClick={endTurn}>Завершить ход</button>
       </div>
       {game.winner !== null && <div className="winner-panel"><h2>{game.winner === myIndex ? 'Победа!' : 'Поражение'}</h2><p>Матч завершён.</p><button className="secondary-button" onClick={() => { setRoom(null); setGame(null) }}>Выйти из матча</button></div>}
