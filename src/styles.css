@@ -323,12 +323,12 @@ footer span,footer span:last-child{color:#aeb8c4!important}
     width:94px;height:140px;min-width:94px;flex-basis:94px;
   }
   .arena-minion {
-    width:120px !important;height:140px !important;
-    min-height:140px !important;flex-basis:120px !important;
+    width:152px !important;height:176px !important;
+    min-height:176px !important;flex-basis:152px !important;
   }
   .arena-minion-rows {
-    min-height:310px;
-    grid-template-rows:minmax(140px,auto) minmax(140px,auto);
+    min-height:390px;
+    grid-template-rows:minmax(176px,auto) minmax(176px,auto);
   }
-  .arena-minion-row {min-height:140px;gap:9px}
+  .arena-minion-row {min-height:176px;gap:9px}
 }
