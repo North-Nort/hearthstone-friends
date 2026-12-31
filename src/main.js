@@ -76,8 +76,9 @@ function arenaMinionMarkup(card,side,index){const own=side==='own',selected=own&
  if(!arenaGame)return;
  const dead=arenaGame.players.filter(player=>Number(player.heroHealth)<=0);
  if(!dead.length)return;
- if(dead.length===2){arenaGame.winnerId='draw';arenaGame.message='Ничья: оба героя повержены.';recordArenaEvent(arenaGame.message);return}
+ if(dead.length===2){if(arenaGame.winnerId!=='draw'){arenaGame.winnerId='draw';arenaGame.message='Ничья: оба героя повержены.';recordArenaEvent(arenaGame.message)}return}
  const loser=dead[0],winner=arenaGame.players.find(player=>player.id!==loser.id);
+ if(arenaGame.winnerId===winner?.id)return;
  arenaGame.winnerId=winner?.id||null;arenaGame.message=(winner?.name||'Противник')+' побеждает!';recordArenaEvent(arenaGame.message);
 }
 function runArenaMinionTrigger(owner,minion,trigger,depth=0){
@@ -164,10 +165,17 @@ function applyArenaAttack(playerId,attackerIndex,targetIndex){
   recordArenaEvent(attackerPlayer.name+' атакует героя: '+attack+' урона.');
  }else{
   const target=targetBefore,retaliation=Math.max(0,Number(target.attack)||0);
-  dealArenaDamage({kind:'minion',player:defender,minion:target},attack);
-  dealArenaDamage({kind:'minion',player:attackerPlayer,minion:attacker},retaliation);
-  arenaGame.message=attackerPlayer.name+' атакует '+target.name+'. Оба существа наносят ответный урон.';
+  target.health=(Number(target.health)||0)-attack;
+  attacker.health=(Number(attacker.health)||0)-retaliation;
   recordArenaEvent(attackerPlayer.name+' атакует «'+target.name+'»: '+attack+' урона, ответный урон '+retaliation+'.');
+  runArenaMinionTrigger(defender,target,'damaged');
+  runArenaMinionTrigger(attackerPlayer,attacker,'damaged');
+  [defender,attackerPlayer].forEach(owner=>{
+   const dead=(owner.board||[]).filter(minion=>Number(minion.health)<=0);
+   dead.forEach(minion=>{owner.board=owner.board.filter(card=>card.instanceId!==minion.instanceId);recordArenaEvent(minion.name+' погибает.');runArenaMinionTrigger(owner,minion,'deathrattle')});
+  });
+  finishArenaAfterDamage();
+  arenaGame.message=attackerPlayer.name+' атакует '+target.name+'. Оба существа наносят ответный урон.';
  }
  finishArenaAfterDamage();arenaSelectedAttacker=null;return true;
 }
