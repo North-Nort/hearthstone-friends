@@ -278,7 +278,7 @@ function effectActionMarkup(action={},index=0){
  const isDraw=action.type==='draw';
  const drawWho='<option value="self" '+((action.who||'self')==='self'?'selected':'')+'>Я</option><option value="opponent" '+(action.who==='opponent'?'selected':'')+'>Противник</option><option value="both" '+(action.who==='both'?'selected':'')+'>Оба</option>';
  const drawType='<option value="minion" '+((action.cardType||'any')==='minion'?'selected':'')+'>Существо</option><option value="spell" '+(action.cardType==='spell'?'selected':'')+'>Заклинание</option><option value="any" '+((action.cardType||'any')==='any'?'selected':'')+'>Любая</option>';
- return '<div class="effect-action" data-effect-action="'+index+'"><div class="effect-action-head"><b>Действие</b><button type="button" class="effect-remove-btn" data-remove-effect>Удалить</button></div><div class="effect-editor-grid"><label class="field">Эффект<select data-effect-type>'+typeOptions+'</select></label><label class="field" data-damage-field '+(isDraw?'hidden':'')+'>Расчёт урона<select data-effect-scaling>'+scalingOptions+'</select></label><label class="field">Количество<input data-effect-amount type="number" min="0" max="999" value="'+esc(action.amount??1)+'"></label><label class="field" data-damage-field '+(isDraw?'hidden':'')+'>Цель<select data-effect-target>'+targetOptions+'</select></label><label class="field" data-draw-field '+(isDraw?'':'hidden')+'>Кто берёт<select data-effect-who>'+drawWho+'</select></label><label class="field" data-draw-field '+(isDraw?'':'hidden')+'>Тип карты<select data-effect-card-type>'+drawType+'</select></label></div></div>';
+ return '<div class="effect-action" data-effect-action="'+index+'"><div class="effect-action-head"><b>Действие</b><button type="button" class="effect-remove-btn" data-remove-effect>Удалить</button></div><div class="effect-editor-grid"><label class="field">Эффект<select data-effect-type>'+typeOptions+'</select></label><label class="field" data-damage-field '+(isDraw?'hidden':'')+'>Расчёт урона<select data-effect-scaling>'+scalingOptions+'</select></label><label class="field"><span data-amount-label>Количество урона</span><input data-effect-amount type="number" min="0" max="999" value="'+esc(action.amount??1)+'"></label><label class="field" data-damage-field '+(isDraw?'hidden':'')+'>Цель<select data-effect-target>'+targetOptions+'</select></label><label class="field" data-draw-field '+(isDraw?'':'hidden')+'>Кто берёт<select data-effect-who>'+drawWho+'</select></label><label class="field" data-draw-field '+(isDraw?'':'hidden')+'>Тип карты<select data-effect-card-type>'+drawType+'</select></label></div></div>';
 }
 function openCard(card=null){
  editingId=card?.id??null;const effectGroups=cardEffectConfig(card);
@@ -288,7 +288,7 @@ function openCard(card=null){
  ${fileField(card?'Заменить иллюстрацию (необязательно)':'Иллюстрация карты','art',card?.art_url)}
  <div class="form-grid"><label class="field">Стоимость<input name="cost" type="number" min="0" max="99" value="${esc(card?.cost??0)}"></label><label class="field">Атака<input name="attack" type="number" min="0" max="999" placeholder="—" value="${esc(card?.attack??'')}"></label><label class="field">Здоровье<input name="health" type="number" min="0" max="999" placeholder="—" value="${esc(card?.health??'')}"></label><label class="field">Тип карты<select name="card_type">${['Миньон','Заклинание','Оружие','Герой','Место','Другое'].map(x=>'<option '+(card?.card_type===x?'selected':'')+'>'+x+'</option>').join('')}</select></label><label class="field">Класс<select name="card_class">${classes.map(x=>{const n=className(x);return '<option '+((card?.card_class||'Нейтральный')===n?'selected':'')+'>'+esc(n)+'</option>'}).join('')}</select></label><label class="field">Раса / школа заклинаний<input name="school_race" placeholder="Дракон / Огонь" value="${esc(card?.school_race||'')}"></label></div>
  <label class="field full">Текст карты<textarea name="description" rows="3" placeholder="Текст с карты">${esc(card?.description||'')}</textarea></label>
- <section class="effect-editor" id="minion-effect-editor"><div class="effect-editor-head"><div><b>Конструктор эффектов</b><small>Сначала выбирается триггер, затем одно или несколько действий</small></div><span>МИНЬОНЫ</span></div><div id="effect-groups">${effectGroups.map(effectGroupMarkup).join('')}</div><button type="button" class="effect-add-trigger" id="add-effect-trigger">+ Добавить триггер</button><p class="effect-editor-note">Сейчас доступно действие «Наносит урон». Триггеры и действия — независимые каталоги; новые типы действий можно будет добавлять отдельно.</p></section>
+ <section class="effect-editor" id="minion-effect-editor"><div class="effect-editor-head"><div><b>Конструктор эффектов</b><small>Сначала выбирается триггер, затем одно или несколько действий</small></div><span>МИНЬОНЫ</span></div><div id="effect-groups">${effectGroups.map(effectGroupMarkup).join('')}</div><button type="button" class="effect-add-trigger" id="add-effect-trigger">+ Добавить триггер</button><p class="effect-editor-note">Триггер определяет, когда срабатывает эффект. Настройки ниже зависят от выбранного действия.</p></section>
  <div class="modal-actions"><button type="button" class="secondary-btn" id="cancel">Отмена</button><button class="primary-btn" type="submit">${card?'Сохранить изменения':'Добавить карту'}</button></div></form>`);
  $('#cancel').onclick=closeModal;$('#card-form').onsubmit=saveCard;
  const form=$('#card-form'),type=form.querySelector('[name="card_type"]'),editor=form.querySelector('#minion-effect-editor'),list=form.querySelector('#effect-groups');
@@ -298,10 +298,17 @@ function openCard(card=null){
   try{const raw=JSON.parse(await file.text());const imported=importHearthcardsJson(raw,form);notify('Данные карты «'+imported.name+'» импортированы. Загрузи арт и настрой эффекты.');toggle()}
   catch(error){notify('Не удалось импортировать JSON: '+error.message);event.target.value=''}
  });
- const renderGroups=()=>{list.innerHTML=effectGroups.map(effectGroupMarkup).join('')};
+ const syncEffectActionFields=action=>{
+  const draw=action.querySelector('[data-effect-type]')?.value==='draw';
+  action.querySelectorAll('[data-damage-field]').forEach(field=>field.hidden=draw);
+  action.querySelectorAll('[data-draw-field]').forEach(field=>field.hidden=!draw);
+  const amountLabel=action.querySelector('[data-amount-label]');
+  if(amountLabel)amountLabel.textContent=draw?'Количество карт':'Количество урона';
+ };
+ const renderGroups=()=>{list.innerHTML=effectGroups.map(effectGroupMarkup).join('');list.querySelectorAll('.effect-action').forEach(syncEffectActionFields)};
  $('#add-effect-trigger').onclick=()=>{effectGroups.push({trigger:'',effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});renderGroups()};
  list.addEventListener('change',event=>{
-  if(event.target.matches('[data-effect-type]')){const action=event.target.closest('.effect-action'),draw=event.target.value==='draw';action.querySelectorAll('[data-damage-field]').forEach(field=>field.hidden=draw);action.querySelectorAll('[data-draw-field]').forEach(field=>field.hidden=!draw)}
+  if(event.target.matches('[data-effect-type]'))syncEffectActionFields(event.target.closest('.effect-action'));
  });
  list.addEventListener('click',event=>{
   const group=event.target.closest('[data-effect-group]');if(!group)return;
