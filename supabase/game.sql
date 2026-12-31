@@ -65,7 +65,7 @@ declare
   v_card jsonb;
 begin
   if jsonb_array_length(v_deck) = 0 then
-    return p_player;
+    return jsonb_set(jsonb_set(jsonb_set(p_player,'{fatigue}',to_jsonb(coalesce((p_player->>'fatigue')::integer,0)+1)),'{health}',to_jsonb((p_player->>'health')::integer-(coalesce((p_player->>'fatigue')::integer,0)+1))),'{deck}',v_deck);
   end if;
   v_card := v_deck->0;
   v_deck := v_deck - 0;
@@ -166,6 +166,8 @@ begin
   for v_item in select value from jsonb_array_elements(v_host_cards) with ordinality as a(value,n) where n<=3 loop
     v_player := public.game_draw_player(v_player);
   end loop;
+  -- The starting player receives the normal first-turn draw after the opening hand.
+  v_player := public.game_draw_player(v_player);
   v_players := jsonb_build_object(r.host_id::text,v_player);
 
   v_player := jsonb_build_object('nickname',coalesce(v_guest_name,'Игрок'),'health',30,'mana',0,'max_mana',0,'deck',v_guest_cards,'hand','[]'::jsonb,'board','[]'::jsonb);
