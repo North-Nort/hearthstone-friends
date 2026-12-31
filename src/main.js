@@ -5,7 +5,8 @@ const $ = s => document.querySelector(s);
 const esc = (v='') => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const baseClasses=[{name:'Нейтральный'},{name:'Воин'}];
 let cards=[], classes=[...baseClasses], supabase=null, shared=false, editingId=null, search='', activeClass='Все классы', toastTimer;
-const savedConfig=()=>{try{return JSON.parse(localStorage.getItem('ths-config')||'{}')}catch{return {}}};
+const DEFAULT_SUPABASE_CONFIG={url:'https://jyemijuvqisdcpucrtvr.supabase.co',key:'sb_publishable_KQ1HF3Pkx34kE95LknwFaw_WDU7dc35'};
+const savedConfig=()=>{try{return {...DEFAULT_SUPABASE_CONFIG,...(JSON.parse(localStorage.getItem('ths-config')||'{}'))}}catch{return DEFAULT_SUPABASE_CONFIG}};
 const localCards=()=>{try{return JSON.parse(localStorage.getItem('ths-cards')||'[]')}catch{return []}};
 const localClasses=()=>{try{return JSON.parse(localStorage.getItem('ths-classes')||'null')||baseClasses}catch{return baseClasses}};
 const saveLocal=()=>{localStorage.setItem('ths-cards',JSON.stringify(cards));localStorage.setItem('ths-classes',JSON.stringify(classes))};
@@ -101,7 +102,7 @@ function openClass(cls=null){
  };
 }
 function openSettings(){const c=savedConfig();modal(`<form class="modal settings-modal" id="settings-form"><div class="modal-head"><div><div class="eyebrow">ПОДКЛЮЧЕНИЕ</div><h2>Общая база данных</h2></div><button type="button" class="close" id="close-modal">×</button></div><p class="settings-copy">Подключи Supabase, чтобы все посетители работали с общей базой и могли загружать арты. Используй только публичный anon/publishable key, не service_role.</p><label class="field full">Project URL<input name="url" type="url" placeholder="https://xxxx.supabase.co" value="${esc(c.url||'')}"></label><label class="field full">Anon / publishable key<textarea name="key" rows="3" placeholder="Публичный ключ Supabase">${esc(c.key||'')}</textarea></label><div class="setup-note">Перед подключением выполни полный SQL из <code>supabase/schema.sql</code> в SQL Editor Supabase. Он создаст таблицы, поля изображений и открытое хранилище.</div><div class="modal-actions"><button type="button" class="secondary-btn" id="local-mode">Локальный режим</button><button class="primary-btn" type="submit">Подключить базу</button></div></form>`);
- $('#local-mode').onclick=()=>{localStorage.removeItem('ths-config');closeModal();loadData()};
+ $('#local-mode').onclick=()=>{localStorage.setItem('ths-config',JSON.stringify({url:'',key:''}));closeModal();loadData()};
  $('#settings-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),cfg={url:f.get('url').trim(),key:f.get('key').trim()};if(!cfg.url||!cfg.key){notify('Нужны оба значения');return}localStorage.setItem('ths-config',JSON.stringify(cfg));closeModal();await loadData()};
 }
 render();loadData();
