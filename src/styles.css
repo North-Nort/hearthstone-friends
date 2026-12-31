@@ -114,7 +114,7 @@
 
 
 /* Cool blue arena palette and a consistently black site footer */
-footer{background:#000!important;color:#aeb8c4!important;border-top:1px solid #202833!important;padding:22px max(24px,calc((100% - 1180px)/2))!important;margin-top:30px}
+footer{width:100vw;margin-left:calc(50% - 50vw)!important;background:#000!important;color:#aeb8c4!important;border-top:1px solid #202833!important;padding:22px max(24px,calc((100% - 1180px)/2))!important;margin-top:30px}
 footer span,footer span:last-child{color:#aeb8c4!important}
 
 #arena-view .arena-live{color:#c6d7ec;border-color:#536b86;background:#202e40}
