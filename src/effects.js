@@ -38,6 +38,9 @@ export function normalizeCardEffects(cardOrValue) {
   } catch {
     return [];
   }
+  if (value && !Array.isArray(value) && typeof value === 'object' && (Array.isArray(value.normal) || Array.isArray(value.forged))) {
+    value = cardOrValue?.forged ? (value.forged || value.normal || []) : (value.normal || []);
+  }
   if (Array.isArray(value)) return value.filter(group => group && typeof group === 'object');
   // Compatibility with cards saved by the first, single-effect editor.
   if (value && typeof value === 'object' && value.trigger) {
