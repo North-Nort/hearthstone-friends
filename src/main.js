@@ -48,7 +48,7 @@ function modal(html){$('#modal-root').innerHTML='<div class="modal-backdrop" id=
 function closeModal(){$('#modal-root').innerHTML='';editingId=null}
 function fileField(label,name,current){return `<label class="field full"> ${label}<input type="file" name="${name}" accept="image/*"><span class="file-hint">${current?'<img class="file-preview" src="'+esc(current)+'" alt="Текущая картинка">':'PNG, JPG или WEBP'}</span></label>`}
 async function uploadImage(file,folder){
- if(!file)return null;if(!shared)throw new Error('Загрузка изображений требует подключения общей базы Supabase.');
+ if(!file||!file.size)return null;if(!shared)throw new Error('Загрузка изображений требует подключения общей базы Supabase.');
  if(!file.type.startsWith('image/'))throw new Error('Можно загружать только изображения.');
  if(file.size>8*1024*1024)throw new Error('Размер изображения не должен превышать 8 МБ.');
  const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
