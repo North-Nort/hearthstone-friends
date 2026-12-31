@@ -8,7 +8,7 @@ import { Search, Plus, Swords, Shield, Sparkles, Pencil, Trash2, X, ImagePlus, B
 
 const types = ['Существо', 'Заклинание', 'Оружие']
 const rarities = ['Обычная', 'Редкая', 'Эпическая', 'Легендарная']
-const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: classNames[0] || 'Самый обычный класс', rarity: 'Обычная', card_text: '' }
+const emptyForm = { name: '', mana: 1, attack: 1, health: 1, card_type: 'Существо', tribe_school: '', card_class: 'Самый обычный класс', rarity: 'Обычная', card_text: '' }
 
 function App() {
   const [cards, setCards] = useState<Card[]>([])
@@ -86,7 +86,7 @@ function App() {
         health: Number(raw.Health ?? raw.health ?? 0),
         card_type: typeMap[rawType] ?? 'Существо',
         tribe_school: String(raw.Tribe ?? raw.tribe_school ?? ''),
-        card_class: 'Самый обычный класс',
+        card_class: classNames[0] || 'Самый обычный класс',
         rarity: rarityMap[rawRarity.toLowerCase()] ?? rawRarity,
         card_text: text,
       })
@@ -101,7 +101,7 @@ function App() {
   }
 
   function openNew() {
-    setEditing(null); setForm(emptyForm); setEffects([]); setKeywords([]); setImage(null); setError(''); setEditorOpen(true)
+    setEditing(null); setForm({ ...emptyForm, card_class: classNames[0] || 'Самый обычный класс' }); setEffects([]); setKeywords([]); setImage(null); setError(''); setEditorOpen(true)
   }
   function openEdit(card: Card) {
     setEditing(card)
