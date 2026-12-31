@@ -19,6 +19,9 @@ create table public.cards (
   created_at timestamptz not null default now()
 );
 
+-- Структурированная настройка эффектов существ
+alter table public.cards add column if not exists effect jsonb;
+
 -- Пользовательские классы с портретом и изображением способности
 create table public.card_classes (
   id uuid primary key default gen_random_uuid(),
