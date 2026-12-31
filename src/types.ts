@@ -1,7 +1,7 @@
 export type CardEffect = {
-  trigger: 'on_play' | 'on_damage'
+  trigger: 'on_play' | 'on_damage' | 'deathrattle'
   action: 'deal_damage' | 'discover_card'
-  target: 'enemy_hero' | 'all_enemies' | 'class_minions'
+  target: 'selected_enemy' | 'enemy_hero' | 'random_enemy' | 'selected_minion' | 'all_enemies' | 'all_minions' | 'all_enemy_minions' | 'friendly_hero' | 'class_minions'
   amount: number
 }
 
