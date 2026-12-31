@@ -14,6 +14,7 @@ export const EFFECT_TYPES = [
   { id: 'bounce', label: 'Возвращение выбранного существа в руку' },
   { id: 'destroy', label: 'Уничтожение существа по условиям' },
   { id: 'freeze', label: 'Заморозка существ' },
+  { id: 'buff', label: 'Усиление существа' },
 ];
 
 export const DAMAGE_TARGETS = [
