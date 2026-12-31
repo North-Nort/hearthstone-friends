@@ -115,7 +115,7 @@ function App() {
       if (uploadError) { setError(uploadError.message); setSaving(false); return }
       image_path = path
     }
-    const payload = { ...form, card_type: 'Существо', mana: Number(form.mana), attack: Number(form.attack), health: Number(form.health), tribe_school: form.tribe_school || null, card_text: form.card_text || null, effects: [], keywords: [], mana_discount_per_count: 0, image_path, updated_at: new Date().toISOString() }
+    const payload = { ...form, card_type: 'Существо', mana: Number(form.mana), attack: Number(form.attack), health: Number(form.health), tribe_school: form.tribe_school || null, card_text: form.card_text || null, image_path, updated_at: new Date().toISOString() }
     const result = editing
       ? await supabase.from('cards').update(payload).eq('id', editing.id)
       : await supabase.from('cards').insert(payload)
