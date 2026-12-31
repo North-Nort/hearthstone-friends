@@ -43,3 +43,71 @@
 .arena-turn-panel .primary-btn{padding:10px 16px}
 .arena-turn-panel button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:560px){.arena-player-zone{padding:12px}.arena-player-head{gap:10px}.arena-player-head>b{width:100%}.arena-turn-panel{gap:10px}}
+
+
+/* Lobby keeps the TextHearthstone amber identity */
+#arena-view .arena-live{color:#f0c16d;border-color:#a66a3d;background:#3b2418}
+#arena-view .arena-live i{background:#f2b64f;box-shadow:0 0 8px #e7a74788}
+#arena-view .arena-action-panel{border-color:#8b5638;background:linear-gradient(145deg,#3d2418,#261710)}
+#arena-view .arena-action-panel h3{color:#fff0d8}
+#arena-view .arena-action-panel p{color:#c5a27d}
+#arena-view .arena-action-panel #arena-join-form input{background:#21140f;border-color:#966044;color:#fff0dc}
+#arena-view .arena-room-code{border-color:#98613c;background:#352016}
+#arena-view .arena-room-code span{color:#d6ad79}
+#arena-view .arena-room-code strong{color:#f5c15b}
+#arena-view .arena-message{color:#c9a783}
+#arena-view .arena-lobby .primary-btn{background:linear-gradient(135deg,#c77b31,#8f4824);border-color:#e3a34f;color:#fff0d8}
+#arena-view .arena-name-field{color:#edc58e}
+#arena-view .arena-name-field input{background:#251710;border-color:#966044;color:#fff0dc}
+
+/* Match screen: restrained tabletop layout */
+#arena-view:has(.arena-game-screen){max-width:none;width:100%;padding:26px clamp(12px,3vw,42px) 42px;background:#171d1b}
+#arena-view:has(.arena-game-screen) .deck-heading,
+#arena-view:has(.arena-game-screen) .arena-lobby,
+#arena-view:has(.arena-game-screen) .arena-name-field{display:none!important}
+#arena-view:has(.arena-game-screen) .arena-status{max-width:1500px;width:100%}
+.arena-game-screen{position:relative;display:grid;grid-template-rows:minmax(145px,auto) minmax(210px,1fr) minmax(190px,auto);gap:12px;max-width:1320px;min-height:690px;margin:0 auto;color:#e8ece8}
+.arena-side{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:18px;min-width:0;padding:14px 138px 14px 18px;border:1px solid #4a5650;border-radius:9px;background:#252d29}
+.arena-side.turn-active{border-color:#b4a06f;box-shadow:inset 0 0 0 1px #b4a06f55}
+.arena-side-info{position:absolute;top:10px;left:18px;display:flex;gap:12px;align-items:center;color:#e5e9e6;font-size:12px}
+.arena-side-info span{color:#9daaa2;font-size:10px}
+.arena-opponent-cards,.arena-own-cards{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;overflow-x:auto}
+.arena-opponent-cards{padding-top:23px}
+.arena-card-back{width:58px;height:82px;flex:0 0 58px;display:grid;place-items:center;border:2px solid #b77b42;border-radius:7px;background:repeating-linear-gradient(45deg,#472d20 0 5px,#68442b 5px 10px);box-shadow:0 3px 8px #0006}
+.arena-card-back span{width:32px;height:32px;display:grid;place-items:center;border:1px solid #d7a65e;border-radius:50%;color:#f0c477;font:700 12px Literata,serif}
+.arena-deck-block{position:absolute;right:17px;top:50%;transform:translateY(-50%);width:88px;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #9b7048;border-radius:7px;background:#33271f;box-shadow:0 3px 9px #0006}
+.arena-deck-art{width:47px;height:45px;display:grid;place-items:center;border:2px solid #a87948;border-radius:5px;background:repeating-linear-gradient(45deg,#4b3527 0 5px,#65472e 5px 10px);color:#e6bd7a;font-size:23px}
+.arena-deck-block>b{font-size:16px;color:#f1d8ad;line-height:1}
+.arena-deck-block>small{font-size:8px;letter-spacing:1.5px;color:#c1a17b}
+.arena-battlefield{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:210px;border:1px solid #56645b;border-radius:9px;background-color:#35433a;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:36px 36px;box-shadow:inset 0 0 65px #0b100d88}
+.arena-battlefield-label{position:absolute;top:12px;left:16px;color:#c0c9c2;font-size:9px;letter-spacing:2px}
+.arena-board-center{width:112px;height:76px;display:grid;place-items:center;border:1px dashed #87958a;border-radius:50%;color:#c7b17e;font-size:26px;opacity:.6}
+.arena-turn-panel{display:flex;align-items:center;justify-content:space-between;gap:15px;width:min(480px,calc(100% - 24px));margin:12px auto 0;padding:10px 14px;border:1px solid #66736a;border-radius:7px;background:#202824;color:#e1e7e2;font-size:11px}
+.arena-turn-panel>div{display:grid;gap:4px}
+.arena-turn-panel>div span{color:#aab5ad;font-size:10px}
+.arena-turn-panel .primary-btn{padding:9px 15px;background:#a96830;border-color:#c68b4c;color:#fff1dc}
+.arena-turn-panel button:disabled{opacity:.35;cursor:not-allowed}
+.arena-own{min-height:190px;padding-top:36px;padding-bottom:10px;background:#202824}
+.arena-own-cards{align-items:flex-end;padding-top:5px}
+.arena-card-face{position:relative;width:104px;min-width:104px;height:146px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 5px 5px;border:1px solid #b38a50;border-radius:8px;background:#d4c5a5;color:#29251e;box-shadow:0 4px 10px #0007;overflow:hidden}
+.arena-card-face img{width:100%;height:83px;object-fit:cover;border:1px solid #7c6647;border-radius:4px}
+.arena-card-art-placeholder{width:100%;height:83px;display:grid;place-items:center;background:#8c7859;color:#f2dfb8;font-size:24px}
+.arena-card-face>b{font:700 10px 'DM Sans';text-align:center;line-height:1.15;max-height:24px;overflow:hidden}
+.arena-card-cost{position:absolute;top:4px;left:4px;width:21px;height:21px;display:grid;place-items:center;border:1px solid #f7e7ae;border-radius:50%;background:#3e78a2;color:white;font-size:11px;font-weight:800}
+.arena-card-stats{display:flex;justify-content:space-between;width:100%;margin-top:auto;font-size:10px;font-weight:800}
+.arena-card-stats span:first-child{color:#7a4d21}.arena-card-stats span:last-child{color:#a33c2d}
+#arena-view:has(.arena-game-screen) .arena-status>#arena-disconnect{display:block;margin:12px auto 0;border-color:#64716a;color:#cbd4cd}
+@media(max-width:700px){
+ .arena-game-screen{grid-template-rows:minmax(115px,auto) minmax(180px,1fr) minmax(175px,auto);gap:8px;min-height:630px}
+ .arena-side{grid-template-columns:1fr;padding:32px 88px 8px 8px;gap:4px}
+ .arena-deck-block{right:7px;width:68px;height:88px}
+ .arena-deck-art{width:38px;height:36px}
+ .arena-card-back{width:43px;height:62px;flex-basis:43px}
+ .arena-card-face{width:78px;min-width:78px;height:122px;padding:4px}
+ .arena-card-face img,.arena-card-art-placeholder{height:67px}
+ .arena-card-face>b{font-size:9px}
+ .arena-own{min-height:175px}
+ .arena-battlefield{min-height:180px}
+ .arena-turn-panel{width:calc(100% - 14px);padding:8px;gap:8px}
+ .arena-turn-panel .primary-btn{font-size:10px;padding:8px}
+}
