@@ -13,6 +13,7 @@ export const EFFECT_TYPES = [
   { id: 'armor', label: 'Получение брони' },
   { id: 'bounce', label: 'Возвращение выбранного существа в руку' },
   { id: 'destroy', label: 'Уничтожение существа по условиям' },
+  { id: 'freeze', label: 'Заморозка существ' },
 ];
 
 export const DAMAGE_TARGETS = [
