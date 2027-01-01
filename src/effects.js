@@ -6,6 +6,8 @@ export const EFFECT_TRIGGERS = [
   { id: 'start_turn', label: 'В начале хода' },
   { id: 'end_turn', label: 'В конце хода' },
   { id: 'activation', label: 'При активации локации' },
+  { id: 'aura', label: 'Аура — пока это существо на поле' },
+  { id: 'owner_plays_spell', label: 'Когда вы разыгрываете заклинание' },
 ];
 
 export const EFFECT_TYPES = [
@@ -22,6 +24,7 @@ export const EFFECT_TYPES = [
   { id: 'steal_from_hand', label: 'Заставить противника отдать карту' },
   { id: 'silence', label: 'Немота — убрать текст и усиления существа' },
   { id: 'summon_minion', label: 'Призыв существа' },
+  { id: 'cost_reduction', label: 'Снижение стоимости карт' },
 ];
 
 export const DAMAGE_TARGETS = [
