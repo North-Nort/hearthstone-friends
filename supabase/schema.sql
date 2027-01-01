@@ -39,6 +39,7 @@ create table public.card_classes (
 alter table public.card_classes add column if not exists personal_mechanic jsonb;
 alter table public.card_classes add column if not exists hero_power_name text not null default 'Зов богов';
 alter table public.card_classes add column if not exists hero_power_cost integer not null default 2;
+alter table public.card_classes add column if not exists hero_power_effect jsonb;
 
 
 -- Базовые классы
