@@ -243,8 +243,8 @@ function runArenaDamageEffect(owner,effect,depth=0,context={remaining:100}){
  if(!enemy)return;
  const base=Math.max(0,Number(effect.amount)||0);
  const scaledDamage=base*(effect.scaling==='per_hand_card'?(owner.hand||[]).length:1);
- const spellDamage= context.sourceMinion?.card_type==='Заклинание'
-  ?(owner.board||[]).reduce((total,minion)=>total+(minion.keywords||[]).reduce((sum,value)=>{const match=String(value).match(/^spell_damage:(\d+)$/);return sum+(match?Number(match[1]):0)},0),0):0;
+ const spellDamage=context.sourceMinion?.card_type==='Заклинание'
+  ?(owner.board||[]).reduce((total,minion)=>total+(minion.keywords||[]).reduce((sum,value)=>{const match=String(value).match(/^spell_damage(?::(\d+))?$/);return sum+(match?(match[1]?Math.max(1,Number(match[1])||1):1):0)},0),0):0;
  const damage=scaledDamage+spellDamage;
  if(!damage)return;
  const ownMinions=owner.board||[],enemyMinions=enemy.board||[];
