@@ -21,6 +21,11 @@ export const EFFECT_TYPES = [
 
 export const DAMAGE_TARGETS = [
   { id: 'hero', label: 'Герой противника' },
+  { id: 'selected_enemy_character', label: 'Выбрать персонажа противника' },
+  { id: 'selected_friendly_character', label: 'Выбрать своего персонажа' },
+  { id: 'selected_character', label: 'Выбрать любого персонажа' },
+  { id: 'selected_enemy_minion', label: 'Выбрать существо противника' },
+  { id: 'selected_friendly_minion', label: 'Выбрать своё существо' },
   { id: 'minion', label: 'Случайное существо (любая сторона)' },
   { id: 'all_characters', label: 'Все персонажи' },
   { id: 'all_minions', label: 'Все существа' },
