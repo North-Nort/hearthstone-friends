@@ -349,7 +349,7 @@ function dealArenaDamage(target,damage,depth=0,context={remaining:100}){
 }
 function applyArenaCard(playerId,handIndex){
  const player=arenaGame?.players.find(p=>p.id===playerId);
- if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff)return false;
+ if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff||arenaGame.pendingFreeze||arenaGame.pendingGodTarget)return false;
  const card=player.hand[handIndex];if(!card)return false;
  const isCoin=card.id==='coin';
  if(!['Миньон','Заклинание'].includes(card.card_type)&&!isCoin){arenaGame.message='Карта «'+card.name+'» пока не поддерживается и не может быть разыграна.';if(playerId===arenaPlayerId)notify(arenaGame.message);return false}
@@ -375,7 +375,7 @@ function applyArenaCard(playerId,handIndex){
  return true;
 }
 function applyArenaForge(playerId,handIndex){
- const player=arenaGame?.players.find(p=>p.id===playerId);if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff)return false;
+ const player=arenaGame?.players.find(p=>p.id===playerId);if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff||arenaGame.pendingFreeze||arenaGame.pendingGodTarget)return false;
  const card=player.hand?.[handIndex];if(!card||!arenaHasKeyword(card,'forge')||card.forged||Number(player.mana)<2)return false;
  player.mana-=2;card.forged=true;
  arenaGame.message=player.name+' выковал карту за 2 маны.';
@@ -393,7 +393,7 @@ function applyArenaTrade(playerId,handIndex){
  return true;
 }
 function applyArenaAttack(playerId,attackerIndex,targetIndex){
- if(!arenaGame||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.activePlayerId!==playerId)return false;
+ if(!arenaGame||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze||arenaGame.pendingBuff||arenaGame.pendingGodTarget||arenaGame.activePlayerId!==playerId)return false;
  const attackerPlayer=arenaGame.players.find(p=>p.id===playerId),defender=arenaGame.players.find(p=>p.id!==playerId);
  const attacker=attackerPlayer?.board?.[attackerIndex];if(!attacker||!attacker.canAttack)return false;
  attackerPlayer.board.forEach(card=>{card.instanceId||=crypto.randomUUID()});defender.board.forEach(card=>{card.instanceId||=crypto.randomUUID()});
