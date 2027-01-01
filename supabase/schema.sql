@@ -19,7 +19,7 @@ create table public.cards (
   created_at timestamptz not null default now()
 );
 
--- Структурированная настройка эффектов существ
+-- Служебные карты-токены.\nalter table public.cards add column if not exists is_token boolean not null default false;\n\n-- Структурированная настройка эффектов существ
 alter table public.cards add column if not exists effect jsonb;
 -- Свойство обмена карты (Tradeable)
 alter table public.cards add column if not exists tradeable boolean not null default false;
