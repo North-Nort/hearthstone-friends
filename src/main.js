@@ -56,7 +56,7 @@ function render(){
  ${filtered.length?'<div class="card-grid">'+filtered.map(cardMarkup).join('')+'</div>':'<div class="empty"><div class="empty-icon">✧</div><h3>'+(cards.length?'Ничего не найдено':'Здесь пока пусто')+'</h3><p>'+(cards.length?'Попробуй изменить запрос или выбрать другой класс.':'Добавь первую карту — и начни собирать свою библиотеку.')+'</p>'+(cards.length?'':'<button class="primary-btn" id="empty-add">＋ Добавить первую карту</button>')+'</div>'}
  </section>${deckMarkup()}${arenaMarkup()}<footer><span>TEXTHEARTHSTONE</span><span>Собираем знания. Сохраняем легенды.</span></footer></main><div id="modal-root"></div><div id="toast" class="toast"></div>`;
  $('#tab-library').onclick=()=>switchTab('library');$('#tab-deck').onclick=()=>switchTab('deck');$('#tab-arena').onclick=()=>switchTab('arena');
- $('#add-card').onclick=()=>openCard();$('#empty-add')?.addEventListener('click',()=>openCard());$('#add-class').onclick=openClass;$('#class-mechanics').onclick=openClassMechanics;
+ $('#add-card').onclick=()=>openCard();$('#empty-add')?.addEventListener('click',()=>openCard());$('#add-class').onclick=()=>openClass();$('#class-mechanics').onclick=()=>openClassMechanics();
  $('#search').addEventListener('input',e=>{search=e.target.value;const p=e.target.selectionStart;render();$('#search').focus();$('#search').setSelectionRange(p,p)});
  document.querySelectorAll('[data-class]').forEach(b=>b.onclick=()=>{activeClass=b.dataset.class;render()});
   document.querySelectorAll('[data-edit-class]').forEach(b=>b.onclick=e=>{e.stopPropagation();openClass(classInfo(b.dataset.editClass))});
