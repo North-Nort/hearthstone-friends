@@ -61,7 +61,7 @@ export const DAMAGE_TARGETS = [
 export const DAMAGE_SCALING = [
   { id: 'fixed', label: 'Фиксированный урон' },
   { id: 'per_hand_card', label: 'За каждую карту в руке владельца' },
-  { id: 'remembered_damage', label: 'Числовое значение из слота памяти' },
+  { id: 'remembered_damage', label: 'Количество повторений из слота памяти' },
   { id: 'source_minion_attack', label: 'Атака этого существа' },
   { id: 'weapon_attack', label: 'Атака вашего оружия' },
   { id: 'hero_attack', label: 'Атака вашего героя (с оружием)' },
