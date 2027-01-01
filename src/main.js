@@ -18,11 +18,22 @@ const TARTARUS_EFFECTS=[
  {id:'chaos',name:'Хаос',effect:'Наносит 2 урона вашему герою и вызывает 2 других случайных бога.',growth:'не растёт; вызванные боги усиливаются как обычно'}
 ];
 const SECRET_TRIGGERS=[
- {id:'opponent_plays_spell',label:'Когда противник разыгрывает заклинание'},
- {id:'opponent_plays_minion',label:'Когда противник разыгрывает существо'},
- {id:'opponent_attacks',label:'Когда противник атакует'},
- {id:'opponent_attacks_hero',label:'Когда противник атакует вашего героя'},
- {id:'opponent_attacks_minion',label:'Когда противник атакует ваше существо'}
+ {id:'opponent_plays_unforged_card',label:'Противник разыгрывает НЕВЫКОВАННУЮ карту'},
+ {id:'opponent_plays_forged_card',label:'Противник разыгрывает ВЫКОВАННУЮ карту'},
+ {id:'opponent_plays_minion',label:'Противник разыгрывает существо'},
+ {id:'opponent_plays_spell',label:'Противник разыгрывает заклинание'},
+ {id:'opponent_plays_weapon',label:'Противник экипирует оружие'},
+ {id:'opponent_plays_location',label:'Противник разыгрывает локацию'},
+ {id:'self_plays_unforged_card',label:'Вы разыгрываете НЕВЫКОВАННУЮ карту'},
+ {id:'self_plays_forged_card',label:'Вы разыгрываете ВЫКОВАННУЮ карту'},
+ {id:'self_plays_minion',label:'Вы разыгрываете существо'},
+ {id:'self_plays_spell',label:'Вы разыгрываете заклинание'},
+ {id:'self_plays_weapon',label:'Вы экипируете оружие'},
+ {id:'self_plays_location',label:'Вы разыгрываете локацию'},
+ {id:'opponent_attacks_hero',label:'Противник атакует вашего героя'},
+ {id:'opponent_attacks_minion',label:'Противник атакует ваше существо'},
+ {id:'self_attacks_hero',label:'Вы атакуете героя противника'},
+ {id:'self_attacks_minion',label:'Вы атакуете существо противника'}
 ];
 function classPersonalMechanic(cls){let v=cls?.personal_mechanic;try{if(typeof v==='string')v=JSON.parse(v)}catch{v=null}return v?.type==='tartarus'?{type:'tartarus',effects:TARTARUS_EFFECTS}:null}
 function classHeroPower(cls){let effect=cls?.hero_power_effect;try{if(typeof effect==='string')effect=JSON.parse(effect)}catch{effect=null}const tartarus=!!classPersonalMechanic(cls);return tartarus||effect?.type?{name:cls?.hero_power_name||'Сила героя',cost:Math.max(0,Math.min(10,Number(cls?.hero_power_cost??2)||0)),effect:effect||null}:null}
@@ -310,19 +321,39 @@ function processArenaSecretQueue(){
  }
  return processed;
 }
-function triggerArenaSecretsForEvent(actor,triggers,event={}){
- if(!arenaGame||arenaGame.winnerId||!actor)return false;
- const owner=arenaGame.players.find(player=>player.id!==actor.id);
- if(!owner||!Array.isArray(owner.secrets)||!owner.secrets.length)return false;
- const allowed=Array.isArray(triggers)?triggers:[triggers];
+function triggerArenaSecretsForEvent(actor,event={}){
+ if(!arenaGame||arenaGame.winnerId||!actor||!event?.kind)return false;
+ if(!arenaGame.players.some(player=>player.id===actor.id))return false;
  arenaGame.pendingSecretQueue=Array.isArray(arenaGame.pendingSecretQueue)?arenaGame.pendingSecretQueue:[];
  let queued=false;
- owner.secrets.forEach(secret=>{
-  if(arenaGame.pendingSecretQueue.some(item=>item.secretInstanceId===secret.instanceId))return;
-  const group=normalizeCardEffects(secret).find(item=>allowed.includes(item.trigger)&&arenaTriggerConditionsPass(owner,item.conditions));
-  if(!group)return;
-  arenaGame.pendingSecretQueue.push({ownerId:owner.id,secretInstanceId:secret.instanceId,trigger:group.trigger,event:{type:event.type||group.trigger}});
-  queued=true;
+ arenaGame.players.forEach(owner=>{
+  if(!Array.isArray(owner.secrets)||!owner.secrets.length)return;
+  const scope=owner.id===actor.id?'self':'opponent';
+  let triggerId=null;
+  if(event.kind==='play_card'){
+   if(event.cardType==='Миньон')triggerId=scope+'_plays_minion';
+   else if(event.cardType==='Заклинание'||event.cardType==='Секрет')triggerId=scope+'_plays_spell';
+   else if(event.cardType==='Оружие')triggerId=scope+'_plays_weapon';
+   else if(event.cardType==='Локация')triggerId=scope+'_plays_location';
+   const forgedTrigger=scope+(event.forged?'_plays_forged_card':'_plays_unforged_card');
+   owner.secrets.forEach(secret=>{
+    if(arenaGame.pendingSecretQueue.some(item=>item.secretInstanceId===secret.instanceId))return;
+    const legacyTrigger=event.cardType==='Миньон'?'opponent_plays_minion':event.cardType==='Заклинание'?'opponent_plays_spell':null;
+    const group=normalizeCardEffects(secret).find(item=>(item.trigger===forgedTrigger||item.trigger===triggerId||(scope==='opponent'&&item.trigger===legacyTrigger))&&arenaTriggerConditionsPass(owner,item.conditions));
+    if(!group)return;
+    arenaGame.pendingSecretQueue.push({ownerId:owner.id,secretInstanceId:secret.instanceId,trigger:group.trigger,event:{...event,actorId:actor.id,actorScope:scope}});
+    queued=true;
+   });
+  }else if(event.kind==='attack'){
+   triggerId=scope+(event.targetType==='hero'?'_attacks_hero':'_attacks_minion');
+   owner.secrets.forEach(secret=>{
+    if(arenaGame.pendingSecretQueue.some(item=>item.secretInstanceId===secret.instanceId))return;
+    const group=normalizeCardEffects(secret).find(item=>item.trigger===triggerId&&arenaTriggerConditionsPass(owner,item.conditions));
+    if(!group)return;
+    arenaGame.pendingSecretQueue.push({ownerId:owner.id,secretInstanceId:secret.instanceId,trigger:group.trigger,event:{...event,actorId:actor.id,actorScope:scope}});
+    queued=true;
+   });
+  }
  });
  if(queued)processArenaSecretQueue();
  return queued;
@@ -539,7 +570,7 @@ function applyArenaCard(playerId,handIndex){
   arenaGame.visualEvent={id:crypto.randomUUID(),type:'secret_set',playerId};
   arenaGame.message=player.name+' устанавливает секрет.';
   recordArenaEvent(player.name+' устанавливает секрет. (Секрет скрыт.)');
-  triggerArenaSecretsForEvent(player,['opponent_plays_spell'],{type:'secret'});
+
  }else if(card.card_type==='Миньон'){
   player.board=player.board||[];
   const rush=arenaHasKeyword(card,'rush');const summoned={...card,instanceId:crypto.randomUUID(),attack:Number(card.attack)||0,health:Number(card.health),maxHealth:Number(card.health),canAttack:rush,canAttackHero:!rush,divineShield:arenaHasKeyword(card,'divine_shield'),stealthed:arenaHasKeyword(card,'stealth')};
@@ -548,7 +579,7 @@ function applyArenaCard(playerId,handIndex){
   arenaGame.message=player.name+' разыгрывает '+card.name+'. Существо сможет атаковать со следующего хода.';
   recordArenaEvent(player.name+' разыгрывает миньона «'+card.name+'» ('+summoned.attack+'/'+summoned.health+').');
   runArenaMinionTrigger(player,summoned,'battlecry');
-  triggerArenaSecretsForEvent(player,['opponent_plays_minion'],{cardId:card.id,cardName:card.name,instanceId:summoned.instanceId});
+
  }else if(card.card_type==='Локация'){
   player.locations=player.locations||[];
   const location={...card,instanceId:crypto.randomUUID(),durability:Math.max(1,Number(card.health)||3),exhausted:false};
@@ -568,8 +599,9 @@ function applyArenaCard(playerId,handIndex){
   recordArenaEvent(player.name+' разыгрывает заклинание «'+card.name+'».');
   runArenaMinionTrigger(player,card,'battlecry');
   arenaGame.lastSpellPlayed={id:crypto.randomUUID(),playerId,turn:arenaGame.turn,card:{...card}};
-  triggerArenaSecretsForEvent(player,['opponent_plays_spell'],{cardId:card.id,cardName:card.name});
+
  }else if(isCoin){player.mana=Math.min(player.maxMana+1,player.mana+1);arenaGame.message=player.name+' использует Монетку.';recordArenaEvent(player.name+' использует Монетку и получает временную ману.')}
+ if(!isCoin)triggerArenaSecretsForEvent(player,{kind:'play_card',cardType:card.card_type,forged:!!card.forged,cardId:card.id,cardName:card.name});
  return true;
 }
 function applyArenaForge(playerId,handIndex){
@@ -621,7 +653,7 @@ function applyArenaAttack(playerId,attackerIndex,targetIndex){
   finishArenaAfterDamage();
   arenaGame.message=attackerPlayer.name+' атакует '+target.name+'. Оба существа наносят ответный урон.';
  }
- triggerArenaSecretsForEvent(attackerPlayer,['opponent_attacks',targetIndex===null||targetIndex===undefined?'opponent_attacks_hero':'opponent_attacks_minion'],{type:'attack',targetHero:targetIndex===null||targetIndex===undefined});
+ triggerArenaSecretsForEvent(attackerPlayer,{kind:'attack',targetType:targetIndex===null||targetIndex===undefined?'hero':'minion'});
  finishArenaAfterDamage();arenaSelectedAttacker=null;return true;
 }
 function applyArenaHeroAttack(playerId,targetIndex){
@@ -645,7 +677,7 @@ function applyArenaHeroAttack(playerId,targetIndex){
  }else{dealArenaDamage({kind:'hero',player:defender},attack);recordArenaEvent(attacker.name+' атакует героя противника оружием: '+attack+' урона.');arenaGame.message=attacker.name+' атакует героя противника оружием.'}
  weapon.durability=Math.max(0,Number(weapon.durability)-1);
  if(weapon.durability===0){recordArenaEvent('Оружие «'+weapon.name+'» ломается.');attacker.weapon=null;runArenaMinionTrigger(attacker,weapon,'deathrattle')}
- triggerArenaSecretsForEvent(attacker,['opponent_attacks',target?'opponent_attacks_minion':'opponent_attacks_hero'],{type:'hero_attack',targetHero:!target});
+ triggerArenaSecretsForEvent(attacker,{kind:'attack',targetType:target?'minion':'hero'});
  finishArenaAfterDamage();return true;
 }
 function selectArenaHeroAttacker(){if(!arenaGame||arenaGame.activePlayerId!==arenaPlayerId||arenaGame.winnerId)return;const p=arenaGame.players.find(x=>x.id===arenaPlayerId);if(!p?.weapon||Number(p.weapon.durability)<=0||p.heroAttackedThisTurn)return;arenaSelectedAttacker='hero';renderArenaStatus()}
@@ -764,9 +796,9 @@ function triggerConditionMarkup(condition={},index=0){
 }
 function effectGroupMarkup(group,index,isSpell=false,isLocation=false,isSecret=false){
  const triggerList=isSecret?SECRET_TRIGGERS:EFFECT_TRIGGERS;
- const triggerOptions='<option value="">Выбери триггер</option>'+triggerList.map(item=>'<option value="'+item.id+'" '+(group.trigger===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
+ const triggerOptions='<option value="">Выбери, кто и что делает</option>'+triggerList.map(item=>'<option value="'+item.id+'" '+(group.trigger===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
  const actions=Array.isArray(group.effects)?group.effects:[];
- const triggerControl=isSpell?'<div class="spell-effect-trigger"><b>При розыгрыше заклинания</b><input type="hidden" data-effect-trigger value="battlecry"></div>':isLocation?'<div class="spell-effect-trigger"><b>При активации локации</b><input type="hidden" data-effect-trigger value="activation"></div>':isSecret?'<label class="field">Триггер секрета<select data-effect-trigger>'+triggerOptions+'</select></label>':'<label class="field">Триггер<select data-effect-trigger>'+triggerOptions+'</select></label><button type="button" class="effect-remove-btn" data-remove-trigger aria-label="Удалить триггер">×</button>';
+ const triggerControl=isSpell?'<div class="spell-effect-trigger"><b>При розыгрыше заклинания</b><input type="hidden" data-effect-trigger value="battlecry"></div>':isLocation?'<div class="spell-effect-trigger"><b>При активации локации</b><input type="hidden" data-effect-trigger value="activation"></div>':isSecret?'<label class="field">Кто должен что сделать?<select data-effect-trigger required>'+triggerOptions+'</select></label>':'<label class="field">Триггер<select data-effect-trigger>'+triggerOptions+'</select></label><button type="button" class="effect-remove-btn" data-remove-trigger aria-label="Удалить триггер">×</button>';
  return '<section class="effect-trigger-group" data-effect-group="'+index+'"><div class="effect-trigger-head">'+triggerControl+'</div><div class="trigger-condition-editor"><b>Условие срабатывания (необязательно)</b><div class="destroy-condition-list">'+(Array.isArray(group.conditions)?group.conditions:[]).map(triggerConditionMarkup).join('')+'</div><button type="button" class="effect-add-action" data-add-trigger-condition>+ Добавить условие</button><small>Например: Ваше поле → Есть существо → Название = Древний бог. Все условия должны выполняться.</small></div><div class="effect-actions">'+actions.map((action,actionIndex)=>effectActionMarkup(action,actionIndex)).join('')+'</div><button type="button" class="effect-add-action" data-add-effect>+ Добавить эффект</button></section>';
 }
 function destroyConditionMarkup(condition={},index=0){
@@ -879,7 +911,7 @@ function openCard(card=null){
    if(amountLabel)amountLabel.textContent=draw?'Количество карт':armor?'Количество брони':addToHand?'Количество копий':'Количество урона';
    action.querySelector('[data-effect-amount-wrap]')?.toggleAttribute('hidden',!['damage','heal','draw','armor','add_to_hand'].includes(type));action.querySelectorAll('[data-heal-field]').forEach(field=>field.hidden=type!=='heal');if(amountLabel&&type==='heal')amountLabel.textContent='Количество лечения';
   };
-  const renderGroups=()=>{const isSpell=type.value==='Заклинание',isLocation=type.value==='Локация',isSecret=type.value==='Секрет';if(isSecret){if(!groups.length)groups.push({trigger:'opponent_plays_spell',conditions:[],effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});groups.forEach(group=>{if(!SECRET_TRIGGERS.some(item=>item.id===group.trigger))group.trigger='opponent_plays_spell'})}targetList.innerHTML=groups.map((group,index)=>effectGroupMarkup(isSpell?{...group,trigger:'battlecry'}:isLocation?{...group,trigger:'activation'}:group,index,isSpell,isLocation,isSecret)).join('');targetList.querySelectorAll('.effect-action').forEach(syncEffectActionFields)};
+  const renderGroups=()=>{const isSpell=type.value==='Заклинание',isLocation=type.value==='Локация',isSecret=type.value==='Секрет';if(isSecret){if(!groups.length)groups.push({trigger:'opponent_plays_unforged_card',conditions:[],effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});groups.forEach(group=>{if(!SECRET_TRIGGERS.some(item=>item.id===group.trigger))group.trigger='opponent_plays_unforged_card'})}targetList.innerHTML=groups.map((group,index)=>effectGroupMarkup(isSpell?{...group,trigger:'battlecry'}:isLocation?{...group,trigger:'activation'}:group,index,isSpell,isLocation,isSecret)).join('');targetList.querySelectorAll('.effect-action').forEach(syncEffectActionFields)};
   const captureGroupsFromDOM=()=>{const snapshot=Array.from(targetList.querySelectorAll('.effect-trigger-group')).map(group=>serializeEffectGroups({querySelectorAll:()=>[group]})[0]||{trigger:group.querySelector('[data-effect-trigger]')?.value||'',conditions:[],effects:[]});groups.splice(0,groups.length,...snapshot)};
   addButton.onclick=()=>{captureGroupsFromDOM();groups.push({trigger:type.value==='Заклинание'?'battlecry':type.value==='Локация'?'activation':'',effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});renderGroups()};
   targetList.addEventListener('change',event=>{
