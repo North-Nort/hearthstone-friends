@@ -639,8 +639,13 @@ function openClass(cls=null){
  const name=String(f.get('name')||'').trim();if(!name)throw new Error('Укажи название класса.');if(!isEdit&&classes.some(x=>className(x).toLowerCase()===name.toLowerCase()))throw new Error('Такой класс уже существует.');if(isEdit&&name!==className(cls)&&classes.some(x=>className(x).toLowerCase()===name.toLowerCase()))throw new Error('Такой класс уже существует.');
  const data={name,portrait_url:await uploadImage(f.get('portrait'),'classes/portraits')||cls?.portrait_url||null,ability_url:await uploadImage(f.get('ability'),'classes/abilities')||cls?.ability_url||null,hero_power_name:String(f.get('hero_power_name')||'Сила героя').trim()||'Сила героя',hero_power_cost:Math.max(0,Math.min(10,Number(f.get('hero_power_cost'))||0)),hero_power_effect:serializeClassPowerEffect(action)};
  if(!shared)throw new Error(dbError?.message||'Общая база не подключена. Класс не сохранён.');
- if(isEdit){const id=cls.id;if(!id)throw new Error('Этот встроенный класс нельзя переименовать.');const {error}=await supabase.from('card_classes').update(data).eq('id',id);if(error)throw error;if(name!==className(cls)){const {error:ce}=await supabase.from('cards').update({card_class:name}).eq('card_class',className(cls));if(ce)throw ce}}else{const {error}=await supabase.from('card_classes').insert(data);if(error)throw error}
- classes=isEdit?classes.map(x=>x===cls?{...x,...data}:x):[...classes,data];activeClass=name;closeModal();render();notify('Класс сохранён');
+ let savedClass=data;
+ if(isEdit){
+  if(cls.id){const {error}=await supabase.from('card_classes').update(data).eq('id',cls.id);if(error)throw error}
+  else{if(name!==className(cls))throw new Error('Для встроенного класса можно изменить настройки, но нельзя менять его системное название.');const {data:created,error}=await supabase.from('card_classes').insert(data).select().single();if(error)throw error;savedClass=created}
+  if(name!==className(cls)){const {error:ce}=await supabase.from('cards').update({card_class:name}).eq('card_class',className(cls));if(ce)throw ce}
+ }else{const {data:created,error}=await supabase.from('card_classes').insert(data).select().single();if(error)throw error;savedClass=created}
+ classes=isEdit?classes.map(x=>x===cls?savedClass:x):[...classes,savedClass];activeClass=name;closeModal();render();notify('Класс сохранён');
  }catch(err){notify('Не удалось сохранить класс: '+err.message);btn.disabled=false;btn.textContent='Повторить сохранение';console.error(err)}};
 }
 render();loadData();
