@@ -8,6 +8,7 @@ export const EFFECT_TRIGGERS = [
   { id: 'activation', label: 'При активации локации' },
   { id: 'aura', label: 'Аура — пока это существо на поле' },
   { id: 'owner_plays_spell', label: 'Когда вы разыгрываете заклинание' },
+  { id: 'hand_cost', label: 'Постоянный эффект стоимости карты в руке' },
 ];
 
 export const EFFECT_TYPES = [
