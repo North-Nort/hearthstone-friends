@@ -90,14 +90,14 @@ function handleArenaMessage(payload){if(!payload||payload.from===arenaPlayerId)r
 function invokeArenaGod(owner,god,depth=0){
  if(!arenaGame||!owner||!god||depth>10)return;if(arenaGame.pendingGodTarget&&depth>0){arenaGame.pendingGodQueue=Array.isArray(arenaGame.pendingGodQueue)?arenaGame.pendingGodQueue:[];arenaGame.pendingGodQueue.push({playerId:owner.id,godId:god.id,depth});return}const enemy=arenaGame.players.find(p=>p.id!==owner.id);if(!enemy)return;
  const level=Number(owner.godPowerLevels?.[god.id])||0,pending=(kind,count=1)=>{arenaGame.pendingGodTarget={playerId:owner.id,godId:god.id,kind,count,selected:[],level};arenaGame.message=owner.name+' выбирает цель для эффекта «'+god.name+'».';recordArenaEvent(owner.name+' выбирает цель для эффекта «'+god.name+'».')};
- if(god.id==='zeus'){const amount=1+level;if((enemy.board||[]).length)pending('enemy_minion');else{dealArenaDamage({kind:'hero',player:enemy},amount);recordArenaEvent('Зевс наносит '+amount+' урона герою противника.')}}
+ if(god.id==='zeus'){const amount=1+level;if((enemy.board||[]).some(m=>!m.stealthed))pending('enemy_minion');else{dealArenaDamage({kind:'hero',player:enemy},amount);recordArenaEvent('Зевс наносит '+amount+' урона герою противника.')}}
  else if(god.id==='poseidon'||god.id==='ares')pending('friendly_character');
  else if(god.id==='artemis'){const amount=2+level;owner.heroArmor=(Number(owner.heroArmor)||0)+amount;recordArenaEvent('Артемида даёт '+amount+' брони.')}
  else if(god.id==='hera'){if(owner.deck?.length&&owner.hand.length<10)owner.hand.push(owner.deck.shift());else if(!owner.deck?.length){owner.fatigue=(Number(owner.fatigue)||0)+1;dealArenaDamage({kind:'hero',player:owner},owner.fatigue)}recordArenaEvent('Гера: '+owner.name+' берёт карту.')}
- else if(god.id==='dionysus')pending('enemy_minion');
+ else if(god.id==='dionysus'){if((enemy.board||[]).some(m=>!m.stealthed))pending('enemy_minion');else recordArenaEvent('Дионис: нет доступных существ противника для ослабления.')}
  else if(god.id==='aphrodite'){if(owner.hand.length&&owner.deck.length)pending('hand_card');else recordArenaEvent('Афродита: нет карты для обмена или колода пуста.')}
  else if(god.id==='athena')pending('friendly_character',1+level);
- else if(god.id==='demeter')pending('enemy_minion',1+level);
+ else if(god.id==='demeter'){if((enemy.board||[]).some(m=>!m.stealthed))pending('enemy_minion',Math.min(1+level,enemy.board.filter(m=>!m.stealthed&&!m.frozen).length));else recordArenaEvent('Деметра: нет доступных существ противника для заморозки.')}
  else if(god.id==='chaos'){dealArenaDamage({kind:'hero',player:owner},2);recordArenaEvent('Хаос наносит 2 урона своему герою и вызывает двух других богов.');shuffleCards(TARTARUS_EFFECTS.filter(g=>g.id!=='chaos')).slice(0,2).forEach(g=>invokeArenaGod(owner,g,depth+1))}
  owner.godPowerLevels={...(owner.godPowerLevels||{}),[god.id]:level+1};
 }
