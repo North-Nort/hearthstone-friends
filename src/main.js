@@ -476,7 +476,7 @@ function runArenaSummonMinionEffect(owner,effect,context={}){
   owner.board.push(minion);summoned.push(minion);
  }
  const source=context.sourceMinion?.name||'Эффект',prefix=arenaEffectPrefix(context,source);
- if(summoned.length)recordArenaEvent(prefix+owner.name+' призывает '+summoned.map(minion=>'«'+minion.name+'»').join(', ')+'.');
+ if(summoned.length)summoned.forEach(minion=>recordArenaCardEvent(prefix+owner.name+' призывает «'+minion.name+'».','summoned',owner,minion));
  if(summoned.length<count)recordArenaEvent('Не удалось призвать '+(count-summoned.length)+' существ: недостаточно мест на столе.');
 }
 function runArenaStealFromHandEffect(owner,context={}){
@@ -660,7 +660,7 @@ function applyArenaCard(playerId,handIndex){
   player.secrets.push({...card,instanceId:crypto.randomUUID()});
   arenaGame.visualEvent={id:crypto.randomUUID(),type:'secret_set',playerId};
   arenaGame.message=player.name+' устанавливает секрет.';
-  recordArenaEvent(player.name+' устанавливает секрет. (Секрет скрыт.)');
+  recordArenaCardEvent(player.name+' устанавливает секрет. (Секрет скрыт.)','played',player,card);
 
  }else if(card.card_type==='Миньон'){
   player.board=player.board||[];
@@ -668,7 +668,7 @@ function applyArenaCard(playerId,handIndex){
   player.board.push(summoned);playedMinion=summoned;
   arenaGame.visualEvent={id:crypto.randomUUID(),type:'play',playerId,minionId:summoned.instanceId};
   arenaGame.message=player.name+' разыгрывает '+card.name+'. Существо сможет атаковать со следующего хода.';
-  recordArenaEvent(player.name+' разыгрывает миньона «'+card.name+'» ('+summoned.attack+'/'+summoned.health+').');
+  recordArenaCardEvent(player.name+' разыгрывает миньона «'+card.name+'» ('+summoned.attack+'/'+summoned.health+').','played',player,card);
   runArenaMinionTrigger(player,summoned,'battlecry');
 
  }else if(card.card_type==='Локация'){
@@ -677,17 +677,17 @@ function applyArenaCard(playerId,handIndex){
   player.locations.push(location);
   arenaGame.visualEvent={id:crypto.randomUUID(),type:'location',playerId,minionId:location.instanceId};
   arenaGame.message=player.name+' разыгрывает локацию «'+card.name+'». Её можно активировать один раз за ход.';
-  recordArenaEvent(player.name+' разыгрывает локацию «'+card.name+'» ('+location.durability+' прочности).');
+  recordArenaCardEvent(player.name+' разыгрывает локацию «'+card.name+'» ('+location.durability+' прочности).','played',player,card);
  }else if(card.card_type==='Оружие'){
   const previousWeapon=player.weapon;
   player.weapon={...card,instanceId:crypto.randomUUID(),attack:Math.max(0,Number(card.attack)||0),durability:Math.max(1,Number(card.health)||1),maxDurability:Math.max(1,Number(card.health)||1)};
   if(previousWeapon){recordArenaEvent('Оружие «'+previousWeapon.name+'» заменено.');runArenaMinionTrigger(player,previousWeapon,'deathrattle')}
-  arenaGame.visualEvent={id:crypto.randomUUID(),type:'weapon',playerId};arenaGame.message=player.name+' экипирует оружие «'+card.name+'» ('+player.weapon.attack+'/'+player.weapon.durability+').';recordArenaEvent(player.name+' экипирует оружие «'+card.name+'» ('+player.weapon.attack+'/'+player.weapon.durability+').');
+  arenaGame.visualEvent={id:crypto.randomUUID(),type:'weapon',playerId};arenaGame.message=player.name+' экипирует оружие «'+card.name+'» ('+player.weapon.attack+'/'+player.weapon.durability+').';recordArenaCardEvent(player.name+' экипирует оружие «'+card.name+'» ('+player.weapon.attack+'/'+player.weapon.durability+').','played',player,card);
   runArenaMinionTrigger(player,player.weapon,'battlecry');
  }else if(card.card_type==='Заклинание'){
   arenaGame.visualEvent={id:crypto.randomUUID(),type:'spell',playerId};
   arenaGame.message=player.name+' разыгрывает заклинание «'+card.name+'».';
-  recordArenaEvent(player.name+' разыгрывает заклинание «'+card.name+'».');
+  recordArenaCardEvent(player.name+' разыгрывает заклинание «'+card.name+'».','played',player,card);
   runArenaMinionTrigger(player,card,'battlecry');
   arenaGame.lastSpellPlayed={id:crypto.randomUUID(),playerId,turn:arenaGame.turn,card:{...card}};
 
