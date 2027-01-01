@@ -48,11 +48,13 @@ export const DAMAGE_TARGETS = [
   { id: 'random_enemy_minion', label: 'Случайное существо противника' },
   { id: 'random_enemy_character', label: 'Случайный противник (герой или существо)' },
   { id: 'remembered_minion', label: 'Запомненное существо' },
+  { id: 'random_enemy_distribute', label: 'Случайно распределить урон между противниками' },
 ];
 
 export const DAMAGE_SCALING = [
   { id: 'fixed', label: 'Фиксированный урон' },
   { id: 'per_hand_card', label: 'За каждую карту в руке владельца' },
+  { id: 'remembered_damage', label: 'Сохранённое количество полученного урона' },
 ];
 
 export function normalizeCardEffects(cardOrValue) {
