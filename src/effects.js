@@ -26,6 +26,7 @@ export const EFFECT_TYPES = [
   { id: 'silence', label: 'Немота — убрать текст и усиления существа' },
   { id: 'summon_minion', label: 'Призыв существа' },
   { id: 'cost_reduction', label: 'Снижение стоимости карт' },
+  { id: 'choose_effect', label: 'Выбор одного эффекта' },
 ];
 
 export const DAMAGE_TARGETS = [
