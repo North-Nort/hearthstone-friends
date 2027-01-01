@@ -1342,3 +1342,71 @@ footer{background:#2c4033!important;border-top:1px solid #a58a56!important;color
   padding:12px 19px 16px;
  }
 }
+
+
+/* Card editor: clear, high-contrast save action. */
+.modal:has(#card-form) .modal-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:12px;
+  padding:16px 26px 18px;
+  margin:18px -26px -24px;
+  border-top:1px solid #c9ad83;
+  background:linear-gradient(180deg,rgba(247,237,221,.96),#ead9bf 35%);
+  box-shadow:0 -8px 20px rgba(80,57,31,.10);
+}
+.modal:has(#card-form) .modal-actions .primary-btn{
+  min-width:220px;
+  min-height:50px;
+  padding:13px 24px;
+  border:1px solid #536e43;
+  border-radius:10px;
+  background:linear-gradient(180deg,#718c59,#49683f);
+  color:#fffdf0;
+  font:800 15px 'DM Sans';
+  letter-spacing:.2px;
+  box-shadow:0 4px 0 #344d31,0 7px 16px rgba(52,77,49,.22);
+  transition:transform .15s,filter .15s,box-shadow .15s;
+}
+.modal:has(#card-form) .modal-actions .primary-btn:hover{
+  filter:brightness(1.08);
+  transform:translateY(-1px);
+  box-shadow:0 5px 0 #344d31,0 9px 18px rgba(52,77,49,.25);
+}
+.modal:has(#card-form) .modal-actions .primary-btn:active{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #344d31,0 4px 9px rgba(52,77,49,.2);
+}
+.modal:has(#card-form) .modal-actions .primary-btn:focus-visible{
+  outline:3px solid #c69b42;
+  outline-offset:3px;
+}
+.modal:has(#card-form) .modal-actions .secondary-btn{
+  min-height:46px;
+  padding:11px 20px;
+  border-radius:9px;
+  background:#f7efdf;
+  border-color:#b9a17c;
+  color:#5b5744;
+  font:700 13px 'DM Sans';
+}
+@media(max-width:700px){
+  .modal:has(#card-form) .modal-actions{
+    margin:14px -12px -12px;
+    padding:12px;
+    gap:8px;
+  }
+  .modal:has(#card-form) .modal-actions .primary-btn{
+    min-width:0;
+    flex:1 1 auto;
+    min-height:48px;
+    padding:12px 10px;
+    font-size:14px;
+  }
+  .modal:has(#card-form) .modal-actions .secondary-btn{
+    flex:0 0 auto;
+    min-height:44px;
+    padding:10px 13px;
+  }
+}
