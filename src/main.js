@@ -426,7 +426,7 @@ function applyArenaCard(playerId,handIndex){
  return true;
 }
 function applyArenaForge(playerId,handIndex){
- const player=arenaGame?.players.find(p=>p.id===playerId);if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff||arenaGame.pendingFreeze||arenaGame.pendingGodTarget||arenaGame.pendingDamage)return false;
+ const player=arenaGame?.players.find(p=>p.id===playerId);if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff||arenaGame.pendingFreeze||arenaGame.pendingGodTarget||arenaGame.pendingDamage||arenaGame.pendingSteal)return false;
  const card=player.hand?.[handIndex];if(!card||!arenaHasKeyword(card,'forge')||card.forged||Number(player.mana)<2)return false;
  player.mana-=2;card.forged=true;
  arenaGame.message=player.name+' выковал карту за 2 маны.';
@@ -437,14 +437,14 @@ function applyArenaForge(playerId,handIndex){
 function forgeArenaCard(handIndex){if(!arenaGame||arenaGame.activePlayerId!==arenaPlayerId)return;const player=arenaGame.players.find(p=>p.id===arenaPlayerId),card=player?.hand?.[handIndex];if(!card||!arenaHasKeyword(card,'forge')||card.forged)return;if(player.mana<2){notify('Для ковки нужно 2 маны.');return}if(arenaPlayerId===arenaHostId()){if(applyArenaForge(arenaPlayerId,handIndex)){arenaSend('game_state',{game:arenaGame});renderArenaStatus()}}else arenaSend('forge_card',{playerId:arenaPlayerId,handIndex})}
 function applyArenaTrade(playerId,handIndex){
  const player=arenaGame?.players.find(p=>p.id===playerId);if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff)return false;
- const card=player.hand?.[handIndex];if(!card||!arenaHasKeyword(card,'tradeable')||Number(player.mana)<1)return false;
+ const card=player.hand?.[handIndex];if(!card||arenaGame.pendingSteal||!arenaHasKeyword(card,'tradeable')||Number(player.mana)<1)return false;
  player.mana-=1;player.hand.splice(handIndex,1);
  const position=Math.floor(Math.random()*(player.deck.length+1));player.deck.splice(position,0,card);
  const drawn=player.deck.shift();if(drawn){player.hand.push(drawn);arenaGame.message=player.name+' обменивает «'+card.name+'» и добирает карту.';recordArenaEvent(player.name+' обменивает «'+card.name+'» за 1 ману и добирает карту.');}
  return true;
 }
 function applyArenaAttack(playerId,attackerIndex,targetIndex){
- if(!arenaGame||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze||arenaGame.pendingBuff||arenaGame.pendingGodTarget||arenaGame.pendingDamage||arenaGame.activePlayerId!==playerId)return false;
+ if(!arenaGame||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze||arenaGame.pendingBuff||arenaGame.pendingGodTarget||arenaGame.pendingDamage||arenaGame.pendingSteal||arenaGame.activePlayerId!==playerId)return false;
  const attackerPlayer=arenaGame.players.find(p=>p.id===playerId),defender=arenaGame.players.find(p=>p.id!==playerId);
  const attacker=attackerPlayer?.board?.[attackerIndex];if(!attacker||!attacker.canAttack)return false;
  attackerPlayer.board.forEach(card=>{card.instanceId||=crypto.randomUUID()});defender.board.forEach(card=>{card.instanceId||=crypto.randomUUID()});
