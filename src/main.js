@@ -741,9 +741,9 @@ function applyArenaAttack(playerId,attackerIndex,targetIndex){
   const splashDamaged=splashTargets.map(minion=>({minion,dealt:applyArenaMinionHit(defender,minion,attack)}));
   splashDamaged.forEach(({dealt})=>{if(dealt)applyArenaLifesteal(attackerPlayer,attacker,attack)});
   recordArenaEvent(attackerPlayer.name+' атакует «'+target.name+'»: '+(targetDamaged?attack+' урона':'урон поглощён')+', размах задевает '+splashDamaged.length+' соседних существ, ответный удар '+(attackerDamaged?retaliation+' урона':'поглощён')+'.');
-  if(targetDamaged)runArenaMinionTrigger(defender,target,'damaged');
-  if(attackerDamaged)runArenaMinionTrigger(attackerPlayer,attacker,'damaged');
-  splashDamaged.filter(item=>item.dealt).forEach(({minion})=>runArenaMinionTrigger(defender,minion,'damaged'));
+  if(targetDamaged)runArenaMinionTrigger(defender,target,'damaged',0,{remaining:100,variables:{},damageAmount:attack,damageSourceRef:{playerId:attackerPlayer.id,instanceId:attacker.instanceId}});
+  if(attackerDamaged)runArenaMinionTrigger(attackerPlayer,attacker,'damaged',0,{remaining:100,variables:{},damageAmount:retaliation,damageSourceRef:{playerId:defender.id,instanceId:target.instanceId}});
+  splashDamaged.filter(item=>item.dealt).forEach(({minion})=>runArenaMinionTrigger(defender,minion,'damaged',0,{remaining:100,variables:{},damageAmount:attack,damageSourceRef:{playerId:attackerPlayer.id,instanceId:attacker.instanceId}}));
   [defender,attackerPlayer].forEach(owner=>{
    const dead=(owner.board||[]).filter(minion=>Number(minion.health)<=0);
    if(dead.length){const deadIds=new Set(dead.map(minion=>minion.instanceId));owner.board=owner.board.filter(card=>!deadIds.has(card.instanceId));dead.forEach(minion=>{recordArenaEvent(minion.name+' погибает.');runArenaMinionTrigger(owner,minion,'deathrattle')})}
@@ -769,7 +769,7 @@ function applyArenaHeroAttack(playerId,targetIndex){
   const dealt=applyArenaMinionHit(defender,target,attack),retaliation=Math.max(0,Number(target.attack)||0);
   dealArenaDamage({kind:'hero',player:attacker},retaliation);
   recordArenaEvent(attacker.name+' атакует «'+target.name+'» оружием «'+weapon.name+'»: '+(dealt?attack+' урона':'урон поглощён')+', получает '+retaliation+' ответного урона.');
-  if(dealt)runArenaMinionTrigger(defender,target,'damaged');
+  if(dealt)runArenaMinionTrigger(defender,target,'damaged',0,{remaining:100,variables:{},damageAmount:attack,damageSourceRef:null});
   if(Number(target.health)<=0&&(defender.board||[]).some(m=>m.instanceId===target.instanceId)){defender.board=defender.board.filter(m=>m.instanceId!==target.instanceId);recordArenaEvent(target.name+' погибает.');runArenaMinionTrigger(defender,target,'deathrattle')}
   arenaGame.message=attacker.name+' атакует «'+target.name+'» оружием.';
  }else{dealArenaDamage({kind:'hero',player:defender},attack);recordArenaEvent(attacker.name+' атакует героя противника оружием: '+attack+' урона.');arenaGame.message=attacker.name+' атакует героя противника оружием.'}
