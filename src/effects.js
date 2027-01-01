@@ -9,6 +9,7 @@ export const EFFECT_TRIGGERS = [
   { id: 'aura', label: 'Аура — пока это существо на поле' },
   { id: 'owner_plays_spell', label: 'Когда вы разыгрываете заклинание' },
   { id: 'hand_cost', label: 'Постоянный эффект стоимости карты в руке' },
+  { id: 'owner_plays_minion', label: 'Когда вы разыгрываете существо' },
 ];
 
 export const EFFECT_TYPES = [
@@ -45,6 +46,7 @@ export const DAMAGE_TARGETS = [
   { id: 'enemy_characters', label: 'Все персонажи противника' },
   { id: 'random_enemy_minion', label: 'Случайное существо противника' },
   { id: 'random_enemy_character', label: 'Случайный противник (герой или существо)' },
+  { id: 'remembered_minion', label: 'Запомненное существо' },
 ];
 
 export const DAMAGE_SCALING = [
