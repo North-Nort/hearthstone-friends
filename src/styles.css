@@ -1031,3 +1031,7 @@ footer{background:#2c4033!important;border-top:1px solid #a58a56!important;color
  .arena-history .arena-secret-list{display:flex;flex-wrap:wrap;gap:7px}
  .arena-history .arena-secret-card,.arena-history .arena-secret-back{min-width:0}
 }
+
+
+/* Image-based choice effect options */
+.choice-image-upload{display:flex;flex-direction:column;gap:7px;align-items:flex-start;margin:8px 0 12px;padding:10px;border:1px dashed #b88a55;border-radius:9px;background:#fff8ed;color:#704323;font-size:12px;font-weight:700}.choice-image-upload input[type=file]{max-width:100%;font-size:12px}.choice-image-upload img{display:block;width:120px;height:160px;object-fit:cover;border:1px solid #b88a55;border-radius:8px}.choice-image-upload.is-uploading{opacity:.6;pointer-events:none}.arena-effect-choice-card.has-choice-image{padding:5px;min-height:0;overflow:hidden;background:#171e27}.arena-effect-choice-image{display:block;width:100%;height:auto;max-height: min(58vh,520px);aspect-ratio:3/4;object-fit:cover;border-radius:8px}.arena-effect-choice-card.has-choice-image:hover{transform:translateY(-3px)}@media(max-width:520px){.arena-effect-choice-image{max-height:52vh;aspect-ratio:3/4}.arena-effect-choice-card.has-choice-image{padding:4px}}
