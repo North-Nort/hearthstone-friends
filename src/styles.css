@@ -839,3 +839,15 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .arena-weapon-card>b{max-width:100%;font-size:9px;line-height:1.1;text-shadow:0 1px 3px #000;overflow-wrap:anywhere}.arena-weapon-attack,.arena-weapon-durability{position:absolute;bottom:3px;display:grid;place-items:center;width:24px;height:24px;border:2px solid #f0d48b;border-radius:50%;font-weight:900;font-size:13px;color:#fff;background:#315d9a;text-shadow:0 1px 2px #000;box-shadow:0 1px 5px #000}.arena-weapon-attack{left:2px}.arena-weapon-durability{right:2px;background:#9a5528}
 .arena-hero-weapon-attacker{cursor:pointer}.arena-hero-weapon-attacker.selected-attacker{outline:3px solid #e9c15d;outline-offset:4px;filter:brightness(1.15)}
 @media(max-width:620px){.arena-weapon-card{flex-basis:66px;width:66px;height:92px}.arena-weapon-art{inset:0 0 17px}.arena-weapon-attack,.arena-weapon-durability{width:20px;height:20px;font-size:11px}}
+
+
+/* Rebuilt single-rule target filter for buff effects. */
+.buff-target-filter{grid-column:1/-1;display:grid;gap:9px;padding:11px;border:1px solid var(--line,#ded5ca);border-radius:9px;background:rgba(120,90,60,.045)}
+.buff-filter-enable{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer}
+.buff-filter-enable input{width:16px;height:16px;accent-color:var(--accent,#b96c2d)}
+.buff-filter-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:8px}
+.buff-filter-controls[hidden]{display:none!important}
+.buff-filter-controls label{display:grid;gap:5px;min-width:0;font-size:11px;color:var(--muted,#8b8178)}
+.buff-filter-controls select,.buff-filter-controls input{box-sizing:border-box;width:100%;min-width:0;padding:8px 7px;border:1px solid var(--line,#cfc2b3);border-radius:7px;background:#fff;color:#30271f;font:12px 'DM Sans',sans-serif}
+.buff-target-filter>small{font-size:11px;line-height:1.4;color:var(--muted,#8b8178)}
+@media(max-width:620px){.buff-filter-controls{grid-template-columns:1fr 1fr}.buff-filter-controls label:last-child{grid-column:1/-1}}
