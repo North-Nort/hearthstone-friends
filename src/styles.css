@@ -919,3 +919,38 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .choice-option{padding:13px;border:1px solid #c9aa83;border-radius:11px;background:#f8efdf}.choice-option-head{margin-bottom:12px}.choice-option-head>b{color:#704323;font-size:13px}.choice-option .effect-action{background:#fffaf3}
 @media(max-width:700px){.modal:has(.effect-editor){width:calc(100vw - 12px);max-width:none;max-height:96dvh;padding:12px;border-radius:14px}.modal:has(.effect-editor) .modal-head{top:-12px;margin:-12px -12px 12px;padding:12px}.effect-editor{padding:10px;gap:10px}.effect-trigger-group{padding:10px;gap:9px}.effect-trigger-head{align-items:stretch;flex-direction:column}.effect-trigger-head .field{max-width:none}.effect-action{padding:10px}.effect-editor-grid{grid-template-columns:1fr!important}.effect-editor .field{min-width:0}.effect-editor .field input,.effect-editor .field select,.effect-editor .field textarea,.effect-action input,.effect-action select,.effect-action textarea{width:100%;box-sizing:border-box}.choice-option{padding:9px}}
 @media(max-width:380px){.modal:has(.effect-editor){padding:8px}.effect-editor{padding:8px}.effect-action{padding:8px}}
+
+/* Site-wide mobile layout: navigation, library, deck builder and dialogs. */
+@media(max-width:760px){
+ .topbar{height:auto;min-height:60px;padding:10px 14px;gap:10px;align-items:flex-start;flex-wrap:wrap}
+ .brand{gap:8px}.brand-mark{width:30px;height:30px;font-size:19px}.brand>span:last-child{font-size:15px}
+ .top-actions{gap:8px;flex-wrap:wrap;justify-content:flex-end}.db-status{font-size:10px}.settings-btn,.secondary-btn{padding:8px 10px;font-size:11px}
+ .hero{padding:48px 16px 42px}.hero h1{font-size:clamp(34px,9vw,52px);margin:16px 0 10px}.hero p{font-size:13px}.hero-actions{gap:10px;flex-wrap:wrap}
+ .section-tabs{justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;white-space:nowrap;padding:9px 10px;gap:6px;scrollbar-width:none}.section-tabs::-webkit-scrollbar{display:none}
+ .section-tab{flex:0 0 auto;padding:9px 12px;font-size:11px}
+ .library{padding-left:12px;padding-right:12px}
+ .deck-heading{align-items:flex-start;gap:12px;flex-wrap:wrap}.deck-heading h2{font-size:25px}.deck-heading p{line-height:1.5}
+ .filters{gap:6px;margin:18px 0 18px;padding-bottom:12px}.filter,.add-class{padding:7px 9px;font-size:10px}
+ .card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card-tile{padding:6px;border-radius:9px}.tile-content{padding:8px 5px 5px}.tile-name{font-size:16px;margin:8px 0 2px}.tile-description{font-size:10px;line-height:1.4;margin:7px 0 9px;min-height:0}.class-tag{font-size:8px;padding:4px 5px}.tile-type{font-size:8px}
+ .mana{top:6px;left:6px;width:28px;height:28px;font-size:13px}
+ .deck-workspace{grid-template-columns:minmax(0,1fr);gap:12px}.deck-panel{padding:12px}.deck-panel .panel-title h3{font-size:16px}
+ .deck-available{max-height:min(62dvh,580px);padding-right:2px}.deck-library-row,.deck-selected-row{gap:8px;padding:9px 7px}
+ .deck-choice-info{gap:8px}.deck-choice-info img,.deck-choice-placeholder{width:64px;height:90px}.deck-choice-info b{font-size:12px}.deck-choice-info small,.deck-choice-actions small{font-size:10px}.deck-card-description{font-size:10px;line-height:1.4}
+ .deck-library-row .deck-choice-actions{flex-direction:column;gap:5px}.deck-counter{padding:8px 10px}.deck-counter b{font-size:20px}
+ .modal-backdrop{padding:6px;place-items:start center}.modal{width:100%;max-height:calc(100dvh - 12px);padding:15px;border-radius:12px}.modal-head{margin-bottom:15px}.modal h2{font-size:22px}
+ .form-grid,.class-image-grid{grid-template-columns:minmax(0,1fr);gap:8px}.field{min-width:0}.field input,.field select,.field textarea{box-sizing:border-box}
+ .modal-actions{position:sticky;bottom:-15px;padding:10px 0 2px;background:linear-gradient(transparent,#2b1a12 25%);flex-wrap:wrap}
+ .arena-game-screen{display:flex;flex-direction:column}.arena-game-main{order:1;display:flex;flex-direction:column;gap:8px}.arena-history{order:2;max-height:150px;overflow:auto}
+ .arena-opponent,.arena-own{width:100%;box-sizing:border-box}.arena-own-cards{max-width:100%}
+}
+@media(max-width:430px){
+ .topbar{align-items:center}.top-actions{width:100%;justify-content:space-between}
+ .db-status{max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .hero{padding:38px 13px 34px}.hero h1{font-size:34px}.hero-actions .primary-btn,.hero-actions .secondary-btn{padding:10px 12px}
+ .card-grid{gap:8px}.card-tile{padding:5px}.tile-name{font-size:14px}.tile-description{font-size:9px}
+ .deck-library-row{align-items:flex-start}.deck-choice-info img,.deck-choice-placeholder{width:56px;height:79px}
+ .deck-library-row .deck-choice-actions{flex:0 0 auto}.deck-add{padding:7px 9px;font-size:10px}
+ .modal{padding:12px}.modal-actions>*{flex:1}
+}
+@media(max-width:350px){.card-grid{grid-template-columns:1fr}.card-tile{max-width:360px;width:100%;margin-inline:auto}.section-tab{padding:8px 9px}.deck-choice-info img,.deck-choice-placeholder{width:50px;height:70px}}
