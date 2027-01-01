@@ -1410,3 +1410,51 @@ footer{background:#2c4033!important;border-top:1px solid #a58a56!important;color
     padding:10px 13px;
   }
 }
+
+
+/* Keep the card form actions inside the visible bottom edge of the editor. */
+.modal#card-form .modal-actions{
+  position:sticky;
+  bottom:0;
+  z-index:30;
+  flex:0 0 auto;
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:12px;
+  margin:20px -26px -24px;
+  padding:16px 26px 18px;
+  border-top:1px solid #c6ad82;
+  background:linear-gradient(180deg,rgba(239,227,207,.97),#e6d5b9 40%);
+  box-shadow:0 -8px 22px rgba(58,47,30,.14);
+}
+.modal#card-form .modal-actions .primary-btn{
+  min-width:220px;
+  min-height:48px;
+  padding:12px 24px;
+  border:1px solid #38583b;
+  border-radius:9px;
+  background:linear-gradient(180deg,#668451,#3e633f);
+  color:#fffdf1;
+  font:800 15px 'DM Sans';
+  box-shadow:0 3px 0 #2c492f,0 6px 14px rgba(44,73,47,.2);
+}
+.modal#card-form .modal-actions .primary-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.modal#card-form .modal-actions .secondary-btn{
+  min-height:44px;
+  padding:10px 19px;
+  border-radius:9px;
+  background:#f7efdf;
+  border:1px solid #b9a17c;
+  color:#514d3e;
+  font:700 13px 'DM Sans';
+}
+@media(max-width:700px){
+  .modal#card-form .modal-actions{
+    bottom:0;
+    margin:14px -12px -12px;
+    padding:12px;
+    gap:8px;
+  }
+  .modal#card-form .modal-actions .primary-btn{min-width:0;flex:1}
+}
