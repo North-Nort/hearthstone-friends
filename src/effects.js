@@ -21,6 +21,7 @@ export const EFFECT_TYPES = [
   { id: 'add_to_hand', label: 'Положить карту в руку' },
   { id: 'steal_from_hand', label: 'Заставить противника отдать карту' },
   { id: 'silence', label: 'Немота — убрать текст и усиления существа' },
+  { id: 'summon_minion', label: 'Призыв существа' },
 ];
 
 export const DAMAGE_TARGETS = [
