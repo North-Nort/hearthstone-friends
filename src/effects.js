@@ -29,6 +29,7 @@ export const EFFECT_TYPES = [
   { id: 'cost_reduction', label: 'Снижение стоимости карт' },
   { id: 'choose_effect', label: 'Выбор одного эффекта' },
   { id: 'switch_hero_power', label: 'Переключить режим силы героя' },
+  { id: 'upgrade_hero_power', label: 'Улучшить силу героя' },
 ];
 
 export const DAMAGE_TARGETS = [
