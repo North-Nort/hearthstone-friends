@@ -806,3 +806,5 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .tartarus-fixed-list{display:grid;gap:7px;margin:12px 0;padding-left:20px}.tartarus-fixed-list li{display:flex;justify-content:space-between;gap:12px;font-size:12px}.tartarus-fixed-list li span{color:var(--muted,#8b8178);text-align:right}
 
 .arena-card-face[data-arena-god-card]{outline:3px solid #d8b4ff!important;outline-offset:3px!important;cursor:pointer!important;filter:brightness(1.12)}
+
+.tartarus-fixed-list li{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1.5fr);gap:6px 12px;align-items:start}.tartarus-fixed-list li small{grid-column:2;color:var(--muted);font-size:.82em}.arena-god-choice{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:12px;margin:10px 0;border:1px solid var(--gold);border-radius:12px;background:rgba(27,17,13,.94)}.arena-god-choice b{width:100%;text-align:center}.arena-god-choice button{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--brown);color:#f7ebd6;cursor:pointer}.arena-god-choice button:hover{border-color:var(--gold)}
