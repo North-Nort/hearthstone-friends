@@ -523,7 +523,7 @@ function applyArenaBounce(playerId,instanceId){
  if(index<0)return false;
  if((player.hand||[]).length>=10){recordArenaEvent('Существо не возвращено: рука '+player.name+' заполнена.');arenaGame.pendingBounce=null;return true}
  const [minion]=player.board.splice(index,1),base=cards.find(card=>String(card.id)===String(minion.id));
- const returned=base?{id:base.id,name:base.name,cost:base.cost??0,attack:base.attack,health:base.health,card_type:base.card_type,card_class:base.card_class||'Нейтральный',school_race:base.school_race||'',description:base.description||'',art_url:base.art_url,effect:base.effect||null,keywords:base.keywords||[],tradeable:!!base.tradeable}:{id:minion.id,name:minion.name,cost:minion.cost??0,attack:minion.attack,health:minion.health,card_type:minion.card_type,card_class:minion.card_class||'Нейтральный',school_race:minion.school_race||'',description:minion.description||'',art_url:minion.art_url,effect:minion.effect||null,keywords:minion.keywords||[],tradeable:!!minion.tradeable};
+ const returned=base?{...base,forged:!!minion.forged}:{...minion,forged:!!minion.forged};delete returned.instanceId;delete returned.canAttack;delete returned.canAttackHero;delete returned.baseAttack;delete returned.baseHealth;delete returned.maxHealth;delete returned.baseKeywords;delete returned.divineShield;delete returned.stealthed;delete returned.frozen;delete returned.frozenAtTurn;delete returned.silenced;
  player.hand.push(returned);arenaGame.pendingBounce=null;arenaGame.message=player.name+' возвращает «'+minion.name+'» в руку.';
  recordArenaEvent(player.name+' возвращает «'+minion.name+'» в руку. Предсмертный хрип не срабатывает.');resumeArenaEffectQueue();return true;
 }
