@@ -57,7 +57,7 @@ export const DAMAGE_TARGETS = [
 export const DAMAGE_SCALING = [
   { id: 'fixed', label: 'Фиксированный урон' },
   { id: 'per_hand_card', label: 'За каждую карту в руке владельца' },
-  { id: 'remembered_damage', label: 'Сохранённое количество полученного урона' },
+  { id: 'remembered_damage', label: 'Числовое значение из слота памяти' },
 ];
 
 export function normalizeCardEffects(cardOrValue) {
