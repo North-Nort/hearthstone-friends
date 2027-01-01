@@ -954,3 +954,70 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
  .modal{padding:12px}.modal-actions>*{flex:1}
 }
 @media(max-width:350px){.card-grid{grid-template-columns:1fr}.card-tile{max-width:360px;width:100%;margin-inline:auto}.section-tab{padding:8px 9px}.deck-choice-info img,.deck-choice-placeholder{width:50px;height:70px}}
+
+/* Brand color grading: forest ink, aged parchment, brass and muted botanical tones.
+   Avoid the generic charcoal/blue "AI dashboard" look. */
+:root{color:#28362c;background:#e8dfca;--muted:#857c65;--line:rgba(78,91,62,.22);--orange:#b76a35;--gold:#d5a94e;--brick:#8b4b32;--brown:#3b4a38}
+body{background:radial-gradient(ellipse at 50% -10%,#f8f0dc 0,#e8dfca 48%,#d7ccb2 100%);color:#29372c}
+.ambient{background:radial-gradient(ellipse at 8% 18%,rgba(153,139,82,.12),transparent 35%),radial-gradient(ellipse at 90% 60%,rgba(170,111,58,.10),transparent 32%)}
+.topbar{background:linear-gradient(100deg,#26392e,#344b3b 55%,#26372d);border-bottom:1px solid #a68b55;box-shadow:0 4px 20px #26332622}
+.brand{color:#f5ecd8}.brand>span:last-child span{color:#e7c779}.brand-mark{background:linear-gradient(145deg,#ead18a,#a96a37);color:#26372d;box-shadow:0 3px 14px #0e1a1233}
+.db-status{color:#d8d1b8}.db-status i,.eyebrow span{background:#d7b76b;box-shadow:0 0 9px #e6ca82}.db-status.connected i{background:#9dc18b}
+.section-tabs{background:linear-gradient(100deg,#314838,#3c5743 52%,#2d4134);border-bottom:1px solid #a68b55;box-shadow:0 7px 20px #27372925}
+.section-tab{background:#405b47;border-color:#78906c;color:#eee5cf}.section-tab.active{background:linear-gradient(135deg,#d9bd79,#b88a4e);border-color:#f1dfaa;color:#29372b;box-shadow:inset 0 1px #fff5}
+.section-tab b{color:#f2d78e}.section-tab.active b{color:#394632}
+.hero{background:radial-gradient(ellipse at 50% 0%,#f7edcf 0,#e9dfc7 58%,transparent 100%);border-bottom:1px solid #b8a47a}
+.hero .eyebrow{color:#94703e}.hero h1{color:#304333}.hero h1 em{color:#a75d35}.hero p{color:#6e705b}
+.primary-btn{background:linear-gradient(135deg,#e7cd88,#c18a4d 62%,#925336);border-color:#a47b43;color:#2c382d;box-shadow:0 5px 16px #71502a26}
+.primary-btn:hover{filter:brightness(1.05)}
+.card-count{color:#77745e}
+.library{color:#334235}.section-heading h2{color:#304333}.eyebrow{color:#8e754a}
+.search-wrap{background:#f7f0df;border-color:#b9a77d;box-shadow:inset 0 1px 3px #4e412018}.search-wrap span{color:#a16c3e}.search-wrap input{color:#304033}.search-wrap input::placeholder{color:#938b73}
+.filters{border-bottom-color:#b8ad91}.filter,.add-class{background:#f5edda;border-color:#b6a47b;color:#526044}.filter b{color:#8b8064}.filter.active{background:#d9c18a;border-color:#9c7945;color:#2e3c30;box-shadow:inset 0 0 10px #fff4}.filter.active b{color:#57452c}.add-class{border-color:#ad8d58;color:#865a35;background:#f8f0df}
+.class-mini{border-color:#b88c4e}
+.card-tile{border-color:#8f7549;background:linear-gradient(155deg,#405a46,#263b31 72%,#1e3028);box-shadow:inset 0 1px #ffffff20,0 8px 18px #3a39251f}
+.card-tile:before{background:linear-gradient(90deg,#7f5737,#e6cb85,#7f5737)}
+.art-frame{border-color:#c5a36a;background:radial-gradient(ellipse at center,#a77b48,#263b31 75%)}
+.mana{background:linear-gradient(145deg,#f1d987,#bd8543);border-color:#fff0bd;color:#3b2b1d;box-shadow:0 0 12px #e3c47766}
+.class-tag{color:#f4dfae;background:#536b4c}.tile-type{color:#e4c67f}.tile-name{color:#fff0d4}.tile-school{color:#d5c49a}.tile-description{color:#e6dec7}.tile-bottom{border-top-color:#b5a06a66}.attack{color:#f0d17e}.health{color:#f0a08a}
+.small-btn{color:#d9c28f}.small-btn:hover{color:#fff0bd}
+.empty{border-color:#b6a174;background:#f1e8d4}.empty-icon{color:#a66b3c}.empty h3{color:#304333}.empty p{color:#77745f}
+footer{background:#2c4033!important;border-top:1px solid #a58a56!important;color:#d7cfb6!important}footer span,footer span:last-child{color:#d7cfb6!important}
+.settings-btn,.secondary-btn{border-color:#a48b5d;color:#e8d6aa}.settings-btn:hover,.secondary-btn:hover{border-color:#ead08c;color:#fff4d8}
+.modal-backdrop{background:#1d2b22b8;backdrop-filter:blur(7px)}
+.modal{background:linear-gradient(145deg,#fbf4e3,#eee2c9);border-color:#b99a62;color:#354334;box-shadow:0 24px 80px #1e2b2090}
+.modal h2,.modal .modal-head h2{color:#334635}.close{color:#94663e}
+.field{color:#665b43}.field input,.field textarea,.field select{background:#fffaf0;border-color:#c2ad82;color:#344033}.field input:focus,.field textarea:focus,.field select:focus{border-color:#a47c45;box-shadow:0 0 0 2px #c9a96b33}.field select{color-scheme:light}
+.file-hint{color:#84785e}.settings-copy{color:#665f4d}.setup-note{color:#695437;border-color:#c3a36a;background:#f4ead4}.setup-note code{color:#80502e}
+#arena-view:has(.arena-game-screen){background:radial-gradient(ellipse at 50% 0%,#42604d,#263f37 55%,#1d302d);border-top:1px solid #9a8051}
+#arena-view:has(.arena-game-screen) .arena-history{background:linear-gradient(155deg,#304b3d,#23392f);border-color:#9c895c;color:#eee5ce}
+#arena-view:has(.arena-game-screen) .arena-history>b{color:#e7d5a5}
+#arena-view:has(.arena-game-screen) .arena-history li{border-bottom-color:#d4c08a33;color:#eee5ce}
+#arena-view:has(.arena-game-screen) .arena-history li small{color:#c3b17f}
+#arena-view:has(.arena-game-screen) .arena-side{background:linear-gradient(125deg,#344d3e,#263c32 60%,#3b3b2b);border-color:#907b50}
+#arena-view:has(.arena-game-screen) .arena-side.turn-active{border-color:#e4c77e;box-shadow:inset 0 0 0 1px #e4c77e66,0 0 18px #d5b76a22}
+#arena-view:has(.arena-game-screen) .arena-battlefield{background-color:#3e5a48;background-image:radial-gradient(ellipse at 50% 50%,#54745b 0%,#355242 65%,#253e34 100%),linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);border-color:#c3a46b;box-shadow:inset 0 0 0 5px #253c31,inset 0 0 65px #12251a88,0 12px 30px #17281f55}
+#arena-view:has(.arena-game-screen) .arena-battlefield-label{color:#f1dfb2;text-shadow:0 2px 4px #1c3025}
+#arena-view:has(.arena-game-screen) .arena-turn-panel{background:linear-gradient(120deg,#263e32,#3b3c2b);border-color:#a58b59;color:#f5ebd2}
+#arena-view:has(.arena-game-screen) .arena-turn-panel>div span{color:#d4c9a6}
+#arena-view:has(.arena-game-screen) .arena-turn-panel .primary-btn{background:linear-gradient(135deg,#e4cb85,#b77b45);border-color:#f0dba0;color:#2c382d}
+#arena-view:has(.arena-game-screen) .arena-deck-block{background:linear-gradient(145deg,#59472e,#2c3b30);border-color:#c5a36a}
+#arena-view:has(.arena-game-screen) .arena-deck-art{background:repeating-linear-gradient(45deg,#55432e 0 5px,#80623b 5px 10px);border-color:#d6bd7f}
+#arena-view:has(.arena-game-screen) .arena-deck-block>b{color:#f5e1ad}
+#arena-view:has(.arena-game-screen) .arena-secret-field-badge{filter:saturate(.88)}
+.arena-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.arena-history-head>b{display:flex;align-items:center;gap:7px;margin:0;color:#f0dfb6;font-size:10px;letter-spacing:1.1px}
+.arena-history-head>b span{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:20px;background:#d3b875;color:#2c3b30;font-size:10px;letter-spacing:0}
+.arena-history-head button{border:1px solid #a68a56;border-radius:8px;background:#435b46;color:#f5e7c5;padding:7px 10px;font:700 10px 'DM Sans';cursor:pointer}
+.arena-history-head button:hover{background:#58714f;border-color:#e2c57f}
+@media(max-width:700px){
+ .arena-history{position:fixed!important;left:8px;right:8px;bottom:8px;z-index:40!important;width:auto;max-height:72dvh!important;overflow:hidden!important;padding:0 12px 12px!important;border:1px solid #c5a56a!important;border-radius:16px!important;background:linear-gradient(155deg,#304b3d,#1f352c)!important;box-shadow:0 12px 50px #101e17b8!important;transform:translateY(calc(100% - 55px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+ .arena-history.is-open{transform:translateY(0)}
+ .arena-history-head{position:sticky;top:0;z-index:2;margin:0 -12px 0;padding:10px 12px 9px;background:linear-gradient(100deg,#3b5a44,#293f33);border-bottom:1px solid #b99a5c}
+ .arena-history-head>b{font-size:10px}.arena-history-head button{min-width:92px;min-height:34px;font-size:11px}
+ .arena-history ol{max-height:40dvh;overflow-y:auto;overscroll-behavior:contain;padding:12px 2px 4px;gap:8px}
+ .arena-history li{font-size:12px;padding-bottom:8px}
+ .arena-history .arena-side-panels{max-height:24dvh;overflow:auto}
+ #arena-view:has(.arena-game-screen){padding-bottom:72px}
+}
+@media(prefers-reduced-motion:reduce){.arena-history{transition:none!important}}
