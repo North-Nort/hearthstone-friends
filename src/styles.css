@@ -825,3 +825,5 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .arena-location>button{border:1px solid #d9b96e;border-radius:6px;background:#554321;color:#ffedc1;padding:4px 6px;font-size:9px;font-weight:700;cursor:pointer}.arena-location>button:disabled{opacity:.42;cursor:not-allowed}
 .arena-location.location-exhausted{filter:saturate(.45) brightness(.78)}.arena-location-row:empty{display:none}
 @media(max-width:620px){.arena-location{width:76px;min-height:96px;padding:4px}.arena-location-art{width:58px;height:48px}}
+
+.arena-minion.damage-target,.arena-hero-portrait.damage-target{outline:3px solid #e6c65f;outline-offset:3px;cursor:pointer;filter:brightness(1.12)}
