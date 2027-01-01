@@ -51,6 +51,7 @@ export const DAMAGE_TARGETS = [
   { id: 'random_enemy_character', label: 'Случайный противник (герой или существо)' },
   { id: 'remembered_minion', label: 'Запомненное существо' },
   { id: 'random_enemy_distribute', label: 'Случайно распределить урон между противниками' },
+  { id: 'random_enemy_minion_distribute', label: 'Случайно распределить урон между существами противника' },
 ];
 
 export const DAMAGE_SCALING = [
