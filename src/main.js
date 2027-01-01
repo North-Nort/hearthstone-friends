@@ -548,7 +548,7 @@ function runArenaHealEffect(owner,effect,depth=0,context={remaining:100}){
   const hasOwn=mode==='selected_friendly_minion'?own.some(m=>!m.stealthed):['selected_friendly_character','selected_character','selected_minion'].includes(mode);
   const hasEnemy=mode==='selected_enemy_minion'?opp.some(m=>!m.stealthed):['selected_enemy_character','selected_character','selected_minion'].includes(mode);
   if(!hasOwn&&!hasEnemy){recordArenaEvent('Лечение: нет доступных целей.');return}
-  arenaGame.pendingHeal={playerId:owner.id,amount,mode,sourceName:context.sourceMinion?.name||'Эффект',sourceTrigger:context.sourceTrigger||''};
+  arenaGame.pendingHeal={playerId:owner.id,amount,mode,sourceName:context.sourceMinion?.name||'Эффект',sourceTrigger:context.sourceTrigger||'',effectContext:context,sourceMinion:context.sourceMinion||null};
   arenaGame.message=owner.name+' выбирает цель для восстановления '+amount+' здоровья.';recordArenaEvent(arenaEffectPrefix(context,context.sourceMinion?.name||'эффект')+owner.name+' выбирает цель для лечения.');return;
  }
  const own=owner.board||[],opp=enemy.board||[];let targets=[];
@@ -564,8 +564,9 @@ function runArenaHealEffect(owner,effect,depth=0,context={remaining:100}){
  }
  targets.forEach(target=>applyArenaHealing(target,amount,context));
 }
+function setArenaMemoryTarget(context,target){if(!context||!target)return;const ref=target.kind==='hero'?{kind:'hero',playerId:target.player.id,name:target.player.name}:{kind:'minion',playerId:target.player.id,instanceId:target.minion.instanceId,name:target.minion.name};context.damageTargetRef=ref;context.memorySlots?.forEach(slot=>{if(slot.type==='target'){const key=slot.key||('slot'+slot.slot);context.variables[key]=[{...ref}]}})}
 function applyArenaHealing(target,amount,context={}){
- if(!target||amount<=0)return 0;let restored=0;
+ if(!target||amount<=0)return 0;setArenaMemoryTarget(context,target);let restored=0;
  if(target.kind==='hero'){const current=Math.max(0,Number(target.player.heroHealth)||0),max=Number(target.player.maxHeroHealth)||30;restored=Math.min(amount,Math.max(0,max-current));target.player.heroHealth=current+restored}
  else{const minion=target.minion;if(!minion||(target.player.board||[]).find(m=>m.instanceId===minion.instanceId)!==minion)return 0;const current=Math.max(0,Number(minion.health)||0),max=Math.max(current,Number(minion.maxHealth)||Number(minion.health)||0);restored=Math.min(amount,Math.max(0,max-current));minion.health=current+restored}
  recordArenaEvent(arenaEffectPrefix(context,context.sourceMinion?.name||'эффект')+(target.kind==='hero'?target.player.name:target.minion.name)+' восстанавливает '+restored+' здоровья.');return restored;
@@ -576,7 +577,7 @@ function applyArenaHealTarget(playerId,targetId){
  let target=null;const mode=p.mode;
  if(targetId==='hero:own'||targetId==='hero:enemy'){const player=targetId==='hero:own'?owner:enemy;if(!['selected_character','selected_friendly_character','selected_enemy_character'].includes(mode)||mode==='selected_friendly_character'&&player!==owner||mode==='selected_enemy_character'&&player!==enemy)return false;target={kind:'hero',player}}
  else{const player=(owner.board||[]).some(m=>m.instanceId===targetId)?owner:enemy,minion=(player.board||[]).find(m=>m.instanceId===targetId&&!m.stealthed&&!arenaHasKeyword(m,'immune')&&!(['Заклинание','Секрет','Сила героя'].includes(p.sourceMinion?.card_type)&&arenaHasKeyword(m,'elusive')));if(!minion||!['selected_character','selected_minion','selected_friendly_character','selected_enemy_character','selected_friendly_minion','selected_enemy_minion'].includes(mode)||['selected_friendly_character','selected_friendly_minion'].includes(mode)&&player!==owner||['selected_enemy_character','selected_enemy_minion'].includes(mode)&&player!==enemy)return false;target={kind:'minion',player,minion}}
- applyArenaHealing(target,p.amount,{sourceMinion:{name:p.sourceName||'Эффект',card_type:'Заклинание'},sourceTrigger:p.sourceTrigger});arenaGame.pendingHeal=null;arenaGame.message='Цель восстановила здоровье.';resumeArenaEffectQueue();return true;
+ applyArenaHealing(target,p.amount,{...(p.effectContext||{}),sourceMinion:p.sourceMinion||p.effectContext?.sourceMinion||{name:p.sourceName||'Эффект',card_type:'Заклинание'},sourceTrigger:p.sourceTrigger||p.effectContext?.sourceTrigger});arenaGame.pendingHeal=null;arenaGame.message='Цель восстановила здоровье.';resumeArenaEffectQueue();return true;
 }
 function selectArenaHealTarget(targetId){const p=arenaGame?.pendingHeal;if(!p||p.playerId!==arenaPlayerId)return;if(arenaPlayerId===arenaHostId()){if(applyArenaHealTarget(arenaPlayerId,targetId)){arenaSend('game_state',{game:arenaGame});renderArenaStatus()}}else arenaSend('heal_target',{playerId:arenaPlayerId,targetId})}
 function runArenaDamageEffect(owner,effect,depth=0,context={remaining:100}){
