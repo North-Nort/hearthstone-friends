@@ -18,6 +18,7 @@ export const EFFECT_TYPES = [
   { id: 'buff', label: 'Усиление существа' },
   { id: 'summon_god', label: 'Призывание бога' },
   { id: 'add_to_hand', label: 'Положить карту в руку' },
+  { id: 'steal_from_hand', label: 'Заставить противника отдать карту' },
 ];
 
 export const DAMAGE_TARGETS = [
