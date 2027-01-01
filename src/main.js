@@ -185,7 +185,7 @@ function applyArenaBuffToMinion(owner,minion,effect,context={}){
  if(!arenaGame||!owner||!minion)return;
  const handCount=(owner.hand||[]).length,multiplier=effect.scaling==='per_hand_card'?handCount:1;
  const amount=Math.max(0,Math.min(999,Math.floor(Number(effect.amount)||0)*multiplier)),stat=effect.stat||'health';
- if(amount>0){if(stat==='attack'||stat==='both')minion.attack=(Number(minion.attack)||0)+amount;if(stat==='health'||stat==='both'){minion.health=(Number(minion.health)||0)+amount;minion.maxHealth=(Number(minion.maxHealth)||Number(minion.health)||0)+amount}}
+ if(amount>0){if(stat==='attack'||stat==='both')minion.attack=(Number(minion.attack)||0)+amount;if(stat==='health'||stat==='both'){const previousMax=Number(minion.maxHealth)||Number(minion.health)||0;minion.health=(Number(minion.health)||0)+amount;minion.maxHealth=previousMax+amount}}
  const keywords=Array.isArray(minion.keywords)?minion.keywords.slice():[],granted=(Array.isArray(effect.keywords)?effect.keywords:[]).filter(k=>['divine_shield','rush','taunt','stealth'].includes(k));
  granted.forEach(k=>{if(!keywords.includes(k))keywords.push(k)});minion.keywords=keywords;
  if(granted.includes('divine_shield'))minion.divineShield=true;if(granted.includes('stealth'))minion.stealthed=true;if(granted.includes('rush')){minion.canAttack=true;minion.canAttackHero=false}
