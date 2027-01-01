@@ -4,6 +4,7 @@ export const EFFECT_TRIGGERS = [
   { id: 'resonance', label: 'Резонанс' },
   { id: 'damaged', label: 'Когда существо получает урон' },
   { id: 'deals_damage', label: 'Когда это существо наносит урон' },
+  { id: 'after_attack', label: 'После атаки этим существом или оружием' },
   { id: 'owner_draws_card', label: 'Когда вы берёте карту' },
   { id: 'start_turn', label: 'В начале хода' },
   { id: 'end_turn', label: 'В конце хода' },
