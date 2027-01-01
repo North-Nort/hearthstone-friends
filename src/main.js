@@ -701,7 +701,7 @@ function applyArenaAttack(playerId,attackerIndex,targetIndex){
  arenaGame.visualEvent={id:crypto.randomUUID(),type:'attack',attackerId:attacker.instanceId,targetId:targetBefore?.instanceId||null,targetHero:targetIndex===null||targetIndex===undefined};
  const attack=Math.max(0,Number(attacker.attack)||0);attacker.canAttack=false;
  if(targetIndex===null||targetIndex===undefined){
-  dealArenaDamage({kind:'hero',player:defender},attack);
+  dealArenaDamage({kind:'hero',player:defender},attack,0,{sourceOwner:attackerPlayer,sourceMinion:attacker});
   arenaGame.message=attackerPlayer.name+' атакует героя противника на '+attack+'.';
   recordArenaEvent(attackerPlayer.name+' атакует героя: '+attack+' урона.');
  }else{
