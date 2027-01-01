@@ -33,13 +33,11 @@ create table public.card_classes (
   name text not null unique,
   portrait_url text,
   ability_url text,
-  hero_power jsonb not null default '{"name":"Призыв Олимпа","cost":2}'::jsonb,
-  gods jsonb not null default '[{"id":"zeus","name":"Зевс","effect":"damage","amount":1,"growth":"amount","growthAmount":1},{"id":"poseidon","name":"Посейдон","effect":"heal","amount":2,"growth":"amount","growthAmount":2},{"id":"ares","name":"Арес","effect":"attack","amount":2,"growth":"amount","growthAmount":1},{"id":"artemis","name":"Артемида","effect":"armor","amount":2,"growth":"amount","growthAmount":1},{"id":"hera","name":"Гера","effect":"draw","amount":1,"growth":"none","growthAmount":0},{"id":"dionysus","name":"Дионис","effect":"debuff","amount":1,"growth":"amount","growthAmount":1},{"id":"aphrodite","name":"Афродита","effect":"trade","amount":1,"growth":"none","growthAmount":0},{"id":"athena","name":"Афина","effect":"shield","amount":1,"growth":"targets","growthAmount":1},{"id":"demeter","name":"Деметра","effect":"freeze","amount":1,"growth":"targets","growthAmount":1},{"id":"chaos","name":"Хаос","effect":"chaos","amount":2,"growth":"none","growthAmount":0}]'::jsonb,
   created_at timestamptz not null default now()
 );
 
-alter table public.card_classes add column if not exists hero_power jsonb not null default '{"name":"Призыв Олимпа","cost":2}'::jsonb;
-alter table public.card_classes add column if not exists gods jsonb not null default '[{"id":"zeus","name":"Зевс","effect":"damage","amount":1,"growth":"amount","growthAmount":1},{"id":"poseidon","name":"Посейдон","effect":"heal","amount":2,"growth":"amount","growthAmount":2},{"id":"ares","name":"Арес","effect":"attack","amount":2,"growth":"amount","growthAmount":1},{"id":"artemis","name":"Артемида","effect":"armor","amount":2,"growth":"amount","growthAmount":1},{"id":"hera","name":"Гера","effect":"draw","amount":1,"growth":"none","growthAmount":0},{"id":"dionysus","name":"Дионис","effect":"debuff","amount":1,"growth":"amount","growthAmount":1},{"id":"aphrodite","name":"Афродита","effect":"trade","amount":1,"growth":"none","growthAmount":0},{"id":"athena","name":"Афина","effect":"shield","amount":1,"growth":"targets","growthAmount":1},{"id":"demeter","name":"Деметра","effect":"freeze","amount":1,"growth":"targets","growthAmount":1},{"id":"chaos","name":"Хаос","effect":"chaos","amount":2,"growth":"none","growthAmount":0}]'::jsonb;
+alter table public.card_classes add column if not exists personal_mechanic jsonb;
+
 
 -- Базовые классы
 insert into public.card_classes (name)
@@ -84,4 +82,5 @@ for update to anon, authenticated using (bucket_id = 'card-assets') with check (
 create policy "Public delete card assets" on storage.objects
 for delete to anon, authenticated using (bucket_id = 'card-assets');
 
-update public.card_classes set hero_power=coalesce(hero_power,'{"name":"Призыв Олимпа","cost":2}'::jsonb),gods=coalesce(gods,'[{"id":"zeus","name":"Зевс","effect":"damage","amount":1,"growth":"amount","growthAmount":1},{"id":"poseidon","name":"Посейдон","effect":"heal","amount":2,"growth":"amount","growthAmount":2},{"id":"ares","name":"Арес","effect":"attack","amount":2,"growth":"amount","growthAmount":1},{"id":"artemis","name":"Артемида","effect":"armor","amount":2,"growth":"amount","growthAmount":1},{"id":"hera","name":"Гера","effect":"draw","amount":1,"growth":"none","growthAmount":0},{"id":"dionysus","name":"Дионис","effect":"debuff","amount":1,"growth":"amount","growthAmount":1},{"id":"aphrodite","name":"Афродита","effect":"trade","amount":1,"growth":"none","growthAmount":0},{"id":"athena","name":"Афина","effect":"shield","amount":1,"growth":"targets","growthAmount":1},{"id":"demeter","name":"Деметра","effect":"freeze","amount":1,"growth":"targets","growthAmount":1},{"id":"chaos","name":"Хаос","effect":"chaos","amount":2,"growth":"none","growthAmount":0}]'::jsonb) where name <> 'Нейтральный';
+
+-- Личная механика необязательна и назначается только отдельным классам.
