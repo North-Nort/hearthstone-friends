@@ -15,6 +15,7 @@ export const EFFECT_TYPES = [
   { id: 'destroy', label: 'Уничтожение существа по условиям' },
   { id: 'freeze', label: 'Заморозка существ' },
   { id: 'buff', label: 'Усиление существа' },
+  { id: 'summon_god', label: 'Призывание бога' },
 ];
 
 export const DAMAGE_TARGETS = [
