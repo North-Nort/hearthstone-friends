@@ -436,7 +436,7 @@ function applyArenaForge(playerId,handIndex){
 }
 function forgeArenaCard(handIndex){if(!arenaGame||arenaGame.activePlayerId!==arenaPlayerId)return;const player=arenaGame.players.find(p=>p.id===arenaPlayerId),card=player?.hand?.[handIndex];if(!card||!arenaHasKeyword(card,'forge')||card.forged)return;if(player.mana<2){notify('Для ковки нужно 2 маны.');return}if(arenaPlayerId===arenaHostId()){if(applyArenaForge(arenaPlayerId,handIndex)){arenaSend('game_state',{game:arenaGame});renderArenaStatus()}}else arenaSend('forge_card',{playerId:arenaPlayerId,handIndex})}
 function applyArenaTrade(playerId,handIndex){
- const player=arenaGame?.players.find(p=>p.id===playerId);if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff)return false;
+ const player=arenaGame?.players.find(p=>p.id===playerId);if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff||arenaGame.pendingSteal)return false;
  const card=player.hand?.[handIndex];if(!card||arenaGame.pendingSteal||!arenaHasKeyword(card,'tradeable')||Number(player.mana)<1)return false;
  player.mana-=1;player.hand.splice(handIndex,1);
  const position=Math.floor(Math.random()*(player.deck.length+1));player.deck.splice(position,0,card);
