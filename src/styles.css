@@ -804,3 +804,5 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 /* Tartarus target highlights and fixed-effect list. */
 .arena-minion.god-target,.arena-hero-portrait.god-target{outline:3px solid #d8b4ff!important;outline-offset:4px!important;box-shadow:0 0 16px #a77de9aa!important;cursor:pointer!important;filter:brightness(1.12)}
 .tartarus-fixed-list{display:grid;gap:7px;margin:12px 0;padding-left:20px}.tartarus-fixed-list li{display:flex;justify-content:space-between;gap:12px;font-size:12px}.tartarus-fixed-list li span{color:var(--muted,#8b8178);text-align:right}
+
+.arena-card-face[data-arena-god-card]{outline:3px solid #d8b4ff!important;outline-offset:3px!important;cursor:pointer!important;filter:brightness(1.12)}
