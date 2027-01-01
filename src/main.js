@@ -982,7 +982,15 @@ function updateBuffFilterControl(target){
  }
 }
 function effectActionMarkup(action={},index=0,nested=false){
- const typeOptions=EFFECT_TYPES.filter(item=>!nested||item.id!=='choose_effect').map(item=>'<option value="'+item.id+'" '+((action.type||'damage')===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
+ const effectGroups=[
+  {label:'Урон и здоровье',ids:['damage','heal','armor','freeze','destroy','destroy_after_history','silence','bounce']},
+  {label:'Карты',ids:['draw','add_to_hand','shuffle_into_deck','steal_from_hand','counter_card']},
+  {label:'Существа',ids:['buff','summon_minion','summon_god']},
+  {label:'Особые действия',ids:['choose_effect','upgrade_hero_power']}
+ ];
+ const visibleEffectIds=new Set(effectGroups.flatMap(group=>group.ids));
+ const selectedType=action.type||'damage';
+ const typeOptions=effectGroups.map(group=>'<optgroup label="'+group.label+'">'+group.ids.filter(id=>!nested||id!=='choose_effect').map(id=>{const item=EFFECT_TYPES.find(entry=>entry.id===id);return item?'<option value="'+id+'" '+(selectedType===id?'selected':'')+'>'+esc(item.label)+'</option>':''}).join('')+'</optgroup>').join('')+(!visibleEffectIds.has(selectedType)?'<option value="'+esc(selectedType)+'" selected hidden>'+esc(EFFECT_TYPES.find(item=>item.id===selectedType)?.label||selectedType)+'</option>':'');
  const scalingOptions=DAMAGE_SCALING.map(item=>'<option value="'+item.id+'" '+((action.scaling||'fixed')===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
  const targetOptions=(action.type==='silence'?[{id:'selected_enemy_minion',label:'Существо противника'},{id:'selected_friendly_minion',label:'Своё существо'},{id:'selected_minion',label:'Любое существо'},{id:'remembered_minion',label:'Запомненное существо'}]:DAMAGE_TARGETS).map(item=>'<option value="'+item.id+'" '+((action.target||(action.type==='silence'?'selected_enemy_minion':'enemy_characters'))===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
  const isHeroPowerUpgrade=action.type==='upgrade_hero_power',isTemporaryCostAura=action.type==='temporary_cost_aura',isCounterCard=action.type==='counter_card',isDestroyAfterHistory=action.type==='destroy_after_history';
