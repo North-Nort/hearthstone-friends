@@ -20,6 +20,7 @@ export const EFFECT_TYPES = [
   { id: 'summon_god', label: 'Призывание бога' },
   { id: 'add_to_hand', label: 'Положить карту в руку' },
   { id: 'steal_from_hand', label: 'Заставить противника отдать карту' },
+  { id: 'silence', label: 'Немота — убрать текст и усиления существа' },
 ];
 
 export const DAMAGE_TARGETS = [
