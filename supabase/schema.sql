@@ -15,9 +15,13 @@ create table public.cards (
   card_type text not null default 'Миньон',
   school_race text not null default '',
   card_class text not null default 'Нейтральный',
+  rarity text not null default 'Обычная',
   art_url text,
   created_at timestamptz not null default now()
 );
+
+-- Редкость карты для фильтров эффектов.
+alter table public.cards add column if not exists rarity text not null default 'Обычная';
 
 -- Служебные карты-токены.\nalter table public.cards add column if not exists is_token boolean not null default false;\n\n-- Структурированная настройка эффектов существ
 alter table public.cards add column if not exists effect jsonb;
