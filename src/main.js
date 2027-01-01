@@ -523,7 +523,7 @@ function dealArenaDamage(target,damage,depth=0,context={remaining:100}){
 }
 function applyArenaCard(playerId,handIndex){
  const player=arenaGame?.players.find(p=>p.id===playerId);
- if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff||arenaGame.pendingFreeze||arenaGame.pendingGodTarget||arenaGame.pendingDamage||arenaGame.pendingSteal)return false;
+ if(!player||arenaGame.activePlayerId!==playerId||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingBuff||arenaGame.pendingFreeze||arenaGame.pendingGodTarget||arenaGame.pendingDamage||arenaGame.pendingHeal||arenaGame.pendingSteal)return false;
  const card=player.hand[handIndex];if(!card)return false;
  const isCoin=card.id==='coin';
  if(!['Миньон','Заклинание','Секрет','Локация','Оружие'].includes(card.card_type)&&!isCoin){arenaGame.message='Карта «'+card.name+'» пока не поддерживается и не может быть разыграна.';if(playerId===arenaPlayerId)notify(arenaGame.message);return false}
@@ -592,7 +592,7 @@ function applyArenaTrade(playerId,handIndex){
 }
 function applyArenaAttack(playerId,attackerIndex,targetIndex){
  if(attackerIndex==='hero')return applyArenaHeroAttack(playerId,targetIndex);
- if(!arenaGame||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze||arenaGame.pendingBuff||arenaGame.pendingGodTarget||arenaGame.pendingDamage||arenaGame.pendingSteal||arenaGame.activePlayerId!==playerId)return false;
+ if(!arenaGame||arenaGame.winnerId||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze||arenaGame.pendingBuff||arenaGame.pendingGodTarget||arenaGame.pendingDamage||arenaGame.pendingHeal||arenaGame.pendingSteal||arenaGame.activePlayerId!==playerId)return false;
  const attackerPlayer=arenaGame.players.find(p=>p.id===playerId),defender=arenaGame.players.find(p=>p.id!==playerId);
  const attacker=attackerPlayer?.board?.[attackerIndex];if(!attacker||!attacker.canAttack)return false;
  attackerPlayer.board.forEach(card=>{card.instanceId||=crypto.randomUUID()});defender.board.forEach(card=>{card.instanceId||=crypto.randomUUID()});
@@ -879,7 +879,7 @@ function openCard(card=null){
    if(amountLabel)amountLabel.textContent=draw?'Количество карт':armor?'Количество брони':addToHand?'Количество копий':'Количество урона';
    action.querySelector('[data-effect-amount-wrap]')?.toggleAttribute('hidden',!['damage','heal','draw','armor','add_to_hand'].includes(type));action.querySelectorAll('[data-heal-field]').forEach(field=>field.hidden=type!=='heal');if(amountLabel&&type==='heal')amountLabel.textContent='Количество лечения';
   };
-  const renderGroups=()=>{const isSpell=type.value==='Заклинание',isLocation=type.value==='Локация',isSecret=type.value==='Секрет';if(isSecret&&!groups.length)groups.push({trigger:'opponent_plays_spell',conditions:[],effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});targetList.innerHTML=groups.map((group,index)=>effectGroupMarkup(isSpell?{...group,trigger:'battlecry'}:isLocation?{...group,trigger:'activation'}:group,index,isSpell,isLocation,isSecret)).join('');targetList.querySelectorAll('.effect-action').forEach(syncEffectActionFields)};
+  const renderGroups=()=>{const isSpell=type.value==='Заклинание',isLocation=type.value==='Локация',isSecret=type.value==='Секрет';if(isSecret){if(!groups.length)groups.push({trigger:'opponent_plays_spell',conditions:[],effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});groups.forEach(group=>{if(!SECRET_TRIGGERS.some(item=>item.id===group.trigger))group.trigger='opponent_plays_spell'})}targetList.innerHTML=groups.map((group,index)=>effectGroupMarkup(isSpell?{...group,trigger:'battlecry'}:isLocation?{...group,trigger:'activation'}:group,index,isSpell,isLocation,isSecret)).join('');targetList.querySelectorAll('.effect-action').forEach(syncEffectActionFields)};
   const captureGroupsFromDOM=()=>{const snapshot=Array.from(targetList.querySelectorAll('.effect-trigger-group')).map(group=>serializeEffectGroups({querySelectorAll:()=>[group]})[0]||{trigger:group.querySelector('[data-effect-trigger]')?.value||'',conditions:[],effects:[]});groups.splice(0,groups.length,...snapshot)};
   addButton.onclick=()=>{captureGroupsFromDOM();groups.push({trigger:type.value==='Заклинание'?'battlecry':type.value==='Локация'?'activation':'',effects:[{type:'damage',scaling:'fixed',amount:1,target:'enemy_characters'}]});renderGroups()};
   targetList.addEventListener('change',event=>{
