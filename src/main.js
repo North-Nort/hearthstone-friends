@@ -241,7 +241,7 @@ function runArenaBuffEffect(owner,sourceMinion,effect,context={}){
  if(mode==='all_friendly'){applyMany(eligible);return}
  if(mode==='self'){if(arenaMinionMatchesBuff(sourceMinion,effect))applyArenaBuffToMinion(owner,sourceMinion,effect,context);else recordArenaEvent('Усиление: «'+sourceMinion.name+'» не подходит под фильтр.');return}
  if(mode==='adjacent'){applyMany([board[index-1],board[index+1]].filter(m=>m&&!m.stealthed&&arenaMinionMatchesBuff(m,effect)));return}
- const external=['Заклинание','Сила героя','Локация'].includes(sourceMinion.card_type),selectable=eligible.filter(m=>external||mode!=='other'||m.instanceId!==sourceMinion.instanceId);
+ const external=['Заклинание','Секрет','Сила героя','Локация'].includes(sourceMinion.card_type),selectable=eligible.filter(m=>external||mode!=='other'||m.instanceId!==sourceMinion.instanceId);
  if(mode==='random'){if(!selectable.length){recordArenaEvent('Усиление: нет подходящих существ.');return}applyArenaBuffToMinion(owner,selectable[Math.floor(Math.random()*selectable.length)],effect,context);return}
  if(!selectable.length){recordArenaEvent('Усиление: нет доступных существ для усиления.');return}
  arenaGame.pendingBuff={playerId:owner.id,sourceInstanceId:external?null:sourceMinion.instanceId,sourceIsSpell:external,sourceName:sourceMinion.name,effect:{...effect},sourceTrigger:context.sourceTrigger||''};
@@ -344,7 +344,7 @@ function runArenaDrawEffect(owner,effect,depth=0,context={remaining:100}){
     if(player.heroHealth<=0){const winner=arenaGame.players.find(p=>p.id!==player.id);arenaGame.winnerId=winner?.id||null;recordArenaEvent((winner?.name||'Противник')+' побеждает: '+player.name+' погибает от усталости.');break}
     continue;
    }
-   const index=type==='any'?0:player.deck.findIndex(card=>type==='minion'?card.card_type==='Миньон':type==='spell'?card.card_type==='Заклинание':false);
+   const index=type==='any'?0:player.deck.findIndex(card=>type==='minion'?card.card_type==='Миньон':type==='spell'?['Заклинание','Секрет'].includes(card.card_type):false);
    if(index<0){missed++;continue}
    const [card]=player.deck.splice(index,1);
    if((player.hand||[]).length<10){player.hand.push(card);drawn++}else burned++;
@@ -539,6 +539,7 @@ function applyArenaCard(playerId,handIndex){
   arenaGame.visualEvent={id:crypto.randomUUID(),type:'secret_set',playerId};
   arenaGame.message=player.name+' устанавливает секрет.';
   recordArenaEvent(player.name+' устанавливает секрет. (Секрет скрыт.)');
+  triggerArenaSecretsForEvent(player,['opponent_plays_spell'],{type:'secret'});
  }else if(card.card_type==='Миньон'){
   player.board=player.board||[];
   const rush=arenaHasKeyword(card,'rush');const summoned={...card,instanceId:crypto.randomUUID(),attack:Number(card.attack)||0,health:Number(card.health),maxHealth:Number(card.health),canAttack:rush,canAttackHero:!rush,divineShield:arenaHasKeyword(card,'divine_shield'),stealthed:arenaHasKeyword(card,'stealth')};
@@ -820,7 +821,7 @@ function effectActionMarkup(action={},index=0){
  const targetOptions=DAMAGE_TARGETS.map(item=>'<option value="'+item.id+'" '+((action.target||'enemy_characters')===item.id?'selected':'')+'>'+esc(item.label)+'</option>').join('');
  const isSummon=action.type==='summon_god',isDraw=action.type==='draw',isArmor=action.type==='armor',isBounce=action.type==='bounce',isDestroy=action.type==='destroy',isFreeze=action.type==='freeze',isBuff=action.type==='buff',isAddToHand=action.type==='add_to_hand',isStealFromHand=action.type==='steal_from_hand',isHeal=action.type==='heal';
  const drawWho='<option value="self" '+((action.who||'self')==='self'?'selected':'')+'>Я</option><option value="opponent" '+(action.who==='opponent'?'selected':'')+'>Противник</option><option value="both" '+(action.who==='both'?'selected':'')+'>Оба</option>';
- const drawType='<option value="minion" '+((action.cardType||'any')==='minion'?'selected':'')+'>Существо</option><option value="spell" '+(action.cardType==='spell'?'selected':'')+'>Заклинание</option><option value="any" '+((action.cardType||'any')==='any'?'selected':'')+'>Любая</option>';
+ const drawType='<option value="minion" '+((action.cardType||'any')==='minion'?'selected':'')+'>Существо</option><option value="spell" '+(action.cardType==='spell'?'selected':'')+'>Заклинание и секрет</option><option value="any" '+((action.cardType||'any')==='any'?'selected':'')+'>Любая</option>';
  const addHandMode='<option value="random" '+((action.mode||'random')==='random'?'selected':'')+'>Случайная карта (не токен)</option><option value="token" '+(action.mode==='token'?'selected':'')+'>Выбранный токен</option>';
  const addHandWho='<option value="self" '+((action.who||'self')==='self'?'selected':'')+'>Мне</option><option value="opponent" '+(action.who==='opponent'?'selected':'')+'>Противнику</option><option value="both" '+(action.who==='both'?'selected':'')+'>Обоим</option>';
  const tokenOptions=cards.filter(card=>card.is_token).map(card=>'<option value="'+esc(card.id)+'" '+(String(action.tokenId||'')===String(card.id)?'selected':'')+'>'+esc(card.name)+' ('+esc(card.card_type||'')+')</option>').join('');
