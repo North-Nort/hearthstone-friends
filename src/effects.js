@@ -25,12 +25,12 @@ export const EFFECT_TYPES = [
   { id: 'buff', label: 'Усиление существа' },
   { id: 'summon_god', label: 'Призывание бога' },
   { id: 'add_to_hand', label: 'Положить карту в руку' },
+  { id: 'shuffle_into_deck', label: 'Замешать карту в колоду' },
   { id: 'steal_from_hand', label: 'Заставить противника отдать карту' },
   { id: 'silence', label: 'Немота — убрать текст и усиления существа' },
   { id: 'summon_minion', label: 'Призыв существа' },
   { id: 'cost_reduction', label: 'Снижение стоимости карт' },
   { id: 'choose_effect', label: 'Выбор одного эффекта' },
-  { id: 'switch_hero_power', label: 'Переключить режим силы героя' },
   { id: 'upgrade_hero_power', label: 'Улучшить силу героя' },
 ];
 
