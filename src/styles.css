@@ -682,6 +682,8 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .effect-editor-head>span{font-size:9px;letter-spacing:1.5px;color:#e8b75b}
 .effect-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .effect-editor .field{margin-bottom:10px}
+/* Keep conditionally hidden effect controls hidden despite .field display rules. */
+#card-form [hidden],.effect-editor [hidden],.effect-action [hidden]{display:none!important}
 .effect-editor-note{margin:0}
 @media(max-width:520px){.effect-editor-grid{grid-template-columns:1fr}}
 
