@@ -765,10 +765,10 @@ function applyArenaAttack(playerId,attackerIndex,targetIndex){
    const dead=(owner.board||[]).filter(minion=>Number(minion.health)<=0);
    if(dead.length){const deadIds=new Set(dead.map(minion=>minion.instanceId));owner.board=owner.board.filter(card=>!deadIds.has(card.instanceId));dead.forEach(minion=>{recordArenaCardEvent(minion.name+' погибает.','died',owner,minion);runArenaMinionTrigger(owner,minion,'deathrattle')})}
   });
-  if((attackerPlayer.board||[]).some(minion=>minion.instanceId===attacker.instanceId))runArenaMinionTrigger(attackerPlayer,attacker,'after_attack',0,{remaining:100,variables:{},eventCard:{...target},eventPlayerId:defender.id});
   finishArenaAfterDamage();
   arenaGame.message=attackerPlayer.name+' атакует '+target.name+'. Оба существа наносят ответный урон.';
  }
+ if((attackerPlayer.board||[]).some(minion=>minion.instanceId===attacker.instanceId))runArenaMinionTrigger(attackerPlayer,attacker,'after_attack',0,{remaining:100,variables:{},eventCard:targetBefore?{...targetBefore}:null,eventPlayerId:defender.id});
  triggerArenaSecretsForEvent(attackerPlayer,{kind:'attack',targetType:targetIndex===null||targetIndex===undefined?'hero':'minion'});
  finishArenaAfterDamage();arenaSelectedAttacker=null;return true;
 }
