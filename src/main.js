@@ -712,7 +712,7 @@ function applyArenaTrade(playerId,handIndex){
  const card=player.hand?.[handIndex];if(!card||arenaGame.pendingSteal||!arenaHasKeyword(card,'tradeable')||Number(player.mana)<1)return false;
  player.mana-=1;player.hand.splice(handIndex,1);
  const position=Math.floor(Math.random()*(player.deck.length+1));player.deck.splice(position,0,card);
- const drawn=player.deck.shift();if(drawn){player.hand.push(drawn);arenaGame.message=player.name+' обменивает «'+card.name+'» и добирает карту.';recordArenaCardEvent(player.name+' обменивает «'+card.name+'» и добирает карту.','drawn',player,drawn);}
+ const drawn=player.deck.shift();if(drawn){player.hand.push(drawn);arenaGame.message=player.name+' обменивает «'+card.name+'» и добирает карту.';recordArenaCardEvent(player.name+' обменивает «'+card.name+'» и добирает карту.','drawn',player,drawn);(player.board||[]).slice().forEach(source=>runArenaMinionTrigger(player,source,'owner_draws_card',0,{remaining:100,variables:{},eventCard:drawn,eventPlayerId:player.id}));}
  return true;
 }
 function applyArenaAttack(playerId,attackerIndex,targetIndex){
