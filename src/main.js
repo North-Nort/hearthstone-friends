@@ -172,7 +172,7 @@ function applyArenaGodTarget(playerId,targetId){
  else if(god.id==='dionysus'){const amount=1+p.level;target.attack=(Number(target.attack)||0)-amount;target.health=(Number(target.health)||0)-amount;recordArenaEvent('Дионис ослабляет «'+target.name+'» на −'+amount+'/−'+amount+'.');if(target.health<=0){targetPlayer.board=targetPlayer.board.filter(m=>m.instanceId!==target.instanceId);recordArenaEvent('«'+target.name+'» погибает.');runArenaMinionTrigger(targetPlayer,target,'deathrattle')}}
  else if(god.id==='athena'){if(hero)targetPlayer.heroDivineShield=true;else target.divineShield=true;recordArenaEvent('Афина даёт божественный щит '+(hero?'вашему герою':'существу «'+target.name+'»')+'.')}
  else if(god.id==='demeter'){target.frozen=true;target.frozenAtTurn=arenaGame.turn;recordArenaEvent('Деметра замораживает существо «'+target.name+'».')}
- p.selected.push(targetId);if(p.selected.length>=p.count){arenaGame.pendingGodTarget=null;arenaGame.message='Выбор целей завершён.';const queued=arenaGame.pendingGodQueue?.shift();if(queued){const player=arenaGame.players.find(x=>x.id===queued.playerId),next=TARTARUS_EFFECTS.find(g=>g.id===queued.godId);if(player&&next)invokeArenaGod(player,next,queued.depth)}}return true;
+ p.selected.push(targetId);if(p.selected.length>=p.count){arenaGame.pendingGodTarget=null;arenaGame.message='Выбор целей завершён.';const queued=arenaGame.pendingGodQueue?.shift();if(queued){const player=arenaGame.players.find(x=>x.id===queued.playerId),next=TARTARUS_EFFECTS.find(g=>g.id===queued.godId);if(player&&next)invokeArenaGod(player,next,queued.depth)}else resumeArenaEffectQueue()}return true;
 }
 function selectArenaGodTarget(targetId){const pending=arenaGame?.pendingGodTarget;if(!pending||pending.playerId!==arenaPlayerId)return;if(arenaPlayerId===arenaHostId()){if(applyArenaGodTarget(arenaPlayerId,targetId)){arenaSend('game_state',{game:arenaGame});renderArenaStatus()}}else arenaSend('god_target',{playerId:arenaPlayerId,targetId})}
 function runArenaClassPowerEffect(owner,power){const effect=power?.effect;if(!effect||!arenaGame)return;const source={name:power.name||'Сила героя',card_type:'Сила героя'},context={sourceMinion:source,sourceTrigger:'hero_power',remaining:100};if(effect.type==='damage')runArenaDamageEffect(owner,effect,0,context);else if(effect.type==='heal')runArenaHealEffect(owner,effect,0,context);else if(effect.type==='draw')runArenaDrawEffect(owner,effect,0,context);else if(effect.type==='armor')runArenaArmorEffect(owner,effect,context);else if(effect.type==='bounce')runArenaBounceEffect(owner,source,context);else if(effect.type==='destroy')runArenaDestroyEffect(owner,effect,source,context);else if(effect.type==='silence')runArenaSilenceEffect(owner,effect,source,context);else if(effect.type==='freeze')runArenaFreezeEffect(owner,effect,source,context);else if(effect.type==='buff')runArenaBuffEffect(owner,source,effect,context);else if(effect.type==='summon_god')runArenaGodSummonEffect(owner,effect);else if(effect.type==='add_to_hand')runArenaAddToHandEffect(owner,effect,context);else if(effect.type==='steal_from_hand')runArenaStealFromHandEffect(owner,context);else if(effect.type==='summon_minion')runArenaSummonMinionEffect(owner,effect,context)}
@@ -245,7 +245,7 @@ function applyArenaSilenceTarget(playerId,instanceId){
  const targetPlayer=(owner?.board||[]).some(m=>m.instanceId===instanceId)?owner:enemy;
  const minion=(targetPlayer?.board||[]).find(m=>m.instanceId===instanceId&&!m.stealthed&&!m.silenced);
  if(!minion||pending.mode==='selected_enemy_minion'&&targetPlayer!==enemy||pending.mode==='selected_friendly_minion'&&targetPlayer!==owner||(targetPlayer!==owner&&arenaHasKeyword(minion,'immune'))||(['Заклинание','Секрет','Сила героя'].includes(pending.sourceType)&&arenaHasKeyword(minion,'elusive')))return false;
- silenceArenaMinion(targetPlayer,minion);arenaGame.pendingSilence=null;arenaGame.message='Существо получает немоту.';return true;
+ silenceArenaMinion(targetPlayer,minion);arenaGame.pendingSilence=null;arenaGame.message='Существо получает немоту.';resumeArenaEffectQueue();return true;
 }
 function selectArenaSilenceTarget(instanceId){
  const pending=arenaGame?.pendingSilence;if(!pending||pending.playerId!==arenaPlayerId)return;
@@ -253,7 +253,7 @@ function selectArenaSilenceTarget(instanceId){
  else arenaSend('silence_target',{playerId:arenaPlayerId,instanceId});
 }
 function runArenaFreezeEffect(owner,effect,sourceMinion,context={}){if(!arenaGame||!owner||arenaGame.pendingBounce||arenaGame.pendingDestroy||arenaGame.pendingFreeze||arenaGame.pendingBuff)return;const enemy=arenaGame.players.find(p=>p.id!==owner.id),mode=effect.mode||'selected',all=[...(owner.board||[]).map(minion=>({player:owner,minion})),...(enemy?.board||[]).map(minion=>({player:enemy,minion}))];if(mode==='all_minions'){all.forEach(x=>freezeArenaMinion(x.minion));recordArenaEvent('Заморожены все существа на поле.');return}if(mode==='all_enemies'){(enemy?.board||[]).forEach(freezeArenaMinion);recordArenaEvent('Заморожены все существа противника.');return}const eligible=all.filter(x=>!x.minion.stealthed&&!x.minion.frozen);const count=Math.min(eligible.length,Math.max(1,Math.min(14,Math.floor(Number(effect.count)||1))));if(!count){recordArenaEvent('Заморозка: нет доступных целей.');return}if(mode==='random'){for(let i=0;i<count;i++){const n=Math.floor(Math.random()*eligible.length),[target]=eligible.splice(n,1);freezeArenaMinion(target.minion)}recordArenaEvent('Случайно заморожено существ: '+count+'.');return}arenaGame.pendingFreeze={playerId:owner.id,count,selected:[]};arenaGame.message=owner.name+' выбирает существ для заморозки.';recordArenaEvent(owner.name+' выбирает '+count+' '+plural(count,'существо','существа','существ')+' для заморозки.')}
-function applyArenaFreezeTarget(playerId,instanceId){const p=arenaGame?.pendingFreeze;if(!p||p.playerId!==playerId)return false;const target=arenaGame.players.flatMap(player=>(player.board||[]).map(minion=>({player,minion}))).find(x=>x.minion.instanceId===instanceId&&!x.minion.stealthed&&!x.minion.frozen);if(!target)return false;freezeArenaMinion(target.minion);p.selected.push(instanceId);recordArenaEvent('Существо «'+target.minion.name+'» заморожено.');if(p.selected.length>=p.count){arenaGame.pendingFreeze=null;arenaGame.message='Выбор целей завершён.'}return true}
+function applyArenaFreezeTarget(playerId,instanceId){const p=arenaGame?.pendingFreeze;if(!p||p.playerId!==playerId)return false;const target=arenaGame.players.flatMap(player=>(player.board||[]).map(minion=>({player,minion}))).find(x=>x.minion.instanceId===instanceId&&!x.minion.stealthed&&!x.minion.frozen);if(!target)return false;freezeArenaMinion(target.minion);p.selected.push(instanceId);recordArenaEvent('Существо «'+target.minion.name+'» заморожено.');if(p.selected.length>=p.count){arenaGame.pendingFreeze=null;arenaGame.message='Выбор целей завершён.';resumeArenaEffectQueue()}return true}
 function applyArenaDestroy(playerId,instanceId){
  if(!arenaGame||arenaGame.winnerId)return false;
  const pending=arenaGame.pendingDestroy;if(!pending||pending.playerId!==playerId)return false;
@@ -264,7 +264,7 @@ function applyArenaDestroy(playerId,instanceId){
  const {player,minion}=target;player.board=player.board.filter(card=>card.instanceId!==instanceId);
  arenaGame.pendingDestroy=null;arenaGame.message='«'+minion.name+'» уничтожено.';
  recordArenaEvent(player.name+' теряет существо «'+minion.name+'»: оно уничтожено эффектом.');
- runArenaMinionTrigger(player,minion,'deathrattle');finishArenaAfterDamage();return true;
+ runArenaMinionTrigger(player,minion,'deathrattle');finishArenaAfterDamage();resumeArenaEffectQueue();return true;
 }
 function selectArenaDestroyTarget(instanceId){
  const pending=arenaGame?.pendingDestroy;if(!pending||pending.playerId!==arenaPlayerId)return;
@@ -328,7 +328,7 @@ function applyArenaBuffTarget(playerId,instanceId){
  const target=(owner?.board||[]).find(m=>m.instanceId===instanceId&&!m.stealthed&&(!pending.sourceInstanceId||m.instanceId!==pending.sourceInstanceId)&&arenaMinionMatchesBuff(m,pending.effect));
  if(!source||!target)return false;
  applyArenaBuffToMinion(owner,target,pending.effect,{sourceTrigger:pending.sourceTrigger,sourceMinion:source});
- arenaGame.pendingBuff=null;arenaGame.message='«'+target.name+'» усилено.';return true;
+ arenaGame.pendingBuff=null;arenaGame.message='«'+target.name+'» усилено.';resumeArenaEffectQueue();return true;
 }
 function arenaEffectPrefix(context={},sourceName='существо'){if(context.sourceMinion?.card_type==='Секрет')return 'Секрет «'+(context.sourceMinion?.name||sourceName)+'»: ';if(context.sourceMinion?.card_type==='Заклинание')return '';if(context.sourceTrigger==='deathrattle')return 'Предсмертный хрип «'+(context.sourceMinion?.name||sourceName)+'»: ';if(context.sourceTrigger==='battlecry')return 'Боевой клич «'+(context.sourceMinion?.name||sourceName)+'»: ';return ''}
 function runArenaGodSummonEffect(owner,effect){if(!arenaGame||!owner)return;const pool=TARTARUS_EFFECTS.filter(g=>effect.condition!=='not_this_turn'||!(owner.godsInvokedThisTurn||[]).includes(g.id));if(!pool.length){recordArenaEvent('Призывание: нет богов, подходящих под условие выбора.');return}if(effect.mode==='fixed'){const god=pool.find(g=>g.id===effect.godId);if(!god){recordArenaEvent('Выбранный бог недоступен для призыва.');return}recordArenaEvent(owner.name+' призывает выбранного бога: '+god.name+'.');invokeArenaGod(owner,god);return}if(effect.mode==='chosen'){arenaGame.pendingGodTarget={playerId:owner.id,kind:'god_choice',eligible:pool.map(g=>g.id)};arenaGame.message=owner.name+' выбирает бога для призывания.';recordArenaEvent(owner.name+' выбирает бога для призывания.');return}const god=pool[Math.floor(Math.random()*pool.length)];arenaGame.pendingGodTarget={playerId:owner.id,kind:'god_roll',eligible:pool.map(g=>g.id),chosenGodId:god.id};arenaGame.message='Боги выбирают, кто ответит на зов…';recordArenaEvent(owner.name+' вызывает случайного бога.');}
@@ -493,7 +493,7 @@ function applyArenaStealFromHand(playerId,handIndex){
  arenaGame.pendingSteal=null;
  arenaGame.message=giver.name+' передаёт карту «'+card.name+'» игроку '+recipient.name+'.';
  recordArenaEvent(giver.name+' отдаёт карту «'+card.name+'» игроку '+recipient.name+'.');
- return true;
+ resumeArenaEffectQueue();return true;
 }
 function selectArenaStealTarget(handIndex){
  const pending=arenaGame?.pendingSteal;
@@ -519,7 +519,7 @@ function applyArenaBounce(playerId,instanceId){
  const [minion]=player.board.splice(index,1),base=cards.find(card=>String(card.id)===String(minion.id));
  const returned=base?{id:base.id,name:base.name,cost:base.cost??0,attack:base.attack,health:base.health,card_type:base.card_type,card_class:base.card_class||'Нейтральный',school_race:base.school_race||'',description:base.description||'',art_url:base.art_url,effect:base.effect||null,keywords:base.keywords||[],tradeable:!!base.tradeable}:{id:minion.id,name:minion.name,cost:minion.cost??0,attack:minion.attack,health:minion.health,card_type:minion.card_type,card_class:minion.card_class||'Нейтральный',school_race:minion.school_race||'',description:minion.description||'',art_url:minion.art_url,effect:minion.effect||null,keywords:minion.keywords||[],tradeable:!!minion.tradeable};
  player.hand.push(returned);arenaGame.pendingBounce=null;arenaGame.message=player.name+' возвращает «'+minion.name+'» в руку.';
- recordArenaEvent(player.name+' возвращает «'+minion.name+'» в руку. Предсмертный хрип не срабатывает.');return true;
+ recordArenaEvent(player.name+' возвращает «'+minion.name+'» в руку. Предсмертный хрип не срабатывает.');resumeArenaEffectQueue();return true;
 }
 function runArenaArmorEffect(owner,effect,context={}){
  if(!arenaGame||!owner)return;
@@ -570,7 +570,7 @@ function applyArenaHealTarget(playerId,targetId){
  let target=null;const mode=p.mode;
  if(targetId==='hero:own'||targetId==='hero:enemy'){const player=targetId==='hero:own'?owner:enemy;if(!['selected_character','selected_friendly_character','selected_enemy_character'].includes(mode)||mode==='selected_friendly_character'&&player!==owner||mode==='selected_enemy_character'&&player!==enemy)return false;target={kind:'hero',player}}
  else{const player=(owner.board||[]).some(m=>m.instanceId===targetId)?owner:enemy,minion=(player.board||[]).find(m=>m.instanceId===targetId&&!m.stealthed&&!arenaHasKeyword(m,'immune')&&!(['Заклинание','Секрет','Сила героя'].includes(p.sourceMinion?.card_type)&&arenaHasKeyword(m,'elusive')));if(!minion||!['selected_character','selected_minion','selected_friendly_character','selected_enemy_character','selected_friendly_minion','selected_enemy_minion'].includes(mode)||['selected_friendly_character','selected_friendly_minion'].includes(mode)&&player!==owner||['selected_enemy_character','selected_enemy_minion'].includes(mode)&&player!==enemy)return false;target={kind:'minion',player,minion}}
- applyArenaHealing(target,p.amount,{sourceMinion:{name:p.sourceName||'Эффект',card_type:'Заклинание'},sourceTrigger:p.sourceTrigger});arenaGame.pendingHeal=null;arenaGame.message='Цель восстановила здоровье.';return true;
+ applyArenaHealing(target,p.amount,{sourceMinion:{name:p.sourceName||'Эффект',card_type:'Заклинание'},sourceTrigger:p.sourceTrigger});arenaGame.pendingHeal=null;arenaGame.message='Цель восстановила здоровье.';resumeArenaEffectQueue();return true;
 }
 function selectArenaHealTarget(targetId){const p=arenaGame?.pendingHeal;if(!p||p.playerId!==arenaPlayerId)return;if(arenaPlayerId===arenaHostId()){if(applyArenaHealTarget(arenaPlayerId,targetId)){arenaSend('game_state',{game:arenaGame});renderArenaStatus()}}else arenaSend('heal_target',{playerId:arenaPlayerId,targetId})}
 function runArenaDamageEffect(owner,effect,depth=0,context={remaining:100}){
