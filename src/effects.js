@@ -17,6 +17,7 @@ export const EFFECT_TYPES = [
   { id: 'freeze', label: 'Заморозка существ' },
   { id: 'buff', label: 'Усиление существа' },
   { id: 'summon_god', label: 'Призывание бога' },
+  { id: 'add_to_hand', label: 'Положить карту в руку' },
 ];
 
 export const DAMAGE_TARGETS = [
