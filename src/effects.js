@@ -22,6 +22,7 @@ export const EFFECT_TYPES = [
   { id: 'armor', label: 'Получение брони' },
   { id: 'bounce', label: 'Возвращение выбранного существа в руку' },
   { id: 'destroy', label: 'Уничтожение существа по условиям' },
+  { id: 'destroy_after_history', label: 'Уничтожить существ, призванных после существа из слота памяти' },
   { id: 'freeze', label: 'Заморозка существ' },
   { id: 'buff', label: 'Усиление существа' },
   { id: 'summon_god', label: 'Призывание бога' },
