@@ -27,6 +27,7 @@ export const EFFECT_TYPES = [
   { id: 'summon_minion', label: 'Призыв существа' },
   { id: 'cost_reduction', label: 'Снижение стоимости карт' },
   { id: 'choose_effect', label: 'Выбор одного эффекта' },
+  { id: 'switch_hero_power', label: 'Переключить режим силы героя' },
 ];
 
 export const DAMAGE_TARGETS = [
