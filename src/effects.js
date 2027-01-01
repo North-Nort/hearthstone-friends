@@ -5,6 +5,7 @@ export const EFFECT_TRIGGERS = [
   { id: 'damaged', label: 'Когда существо получает урон' },
   { id: 'start_turn', label: 'В начале хода' },
   { id: 'end_turn', label: 'В конце хода' },
+  { id: 'activation', label: 'При активации локации' },
 ];
 
 export const EFFECT_TYPES = [
