@@ -669,7 +669,7 @@ function applyArenaCard(playerId,handIndex){
   arenaGame.visualEvent={id:crypto.randomUUID(),type:'play',playerId,minionId:summoned.instanceId};
   arenaGame.message=player.name+' разыгрывает '+card.name+'. Существо сможет атаковать со следующего хода.';
   recordArenaCardEvent(player.name+' разыгрывает миньона «'+card.name+'» ('+summoned.attack+'/'+summoned.health+').','played',player,card);
-  runArenaMinionTrigger(player,summoned,'battlecry');
+  runArenaMinionTrigger(player,summoned,'battlecry',0,{remaining:100,variables:{},eventCard:summoned,eventPlayerId:player.id});
 
  }else if(card.card_type==='Локация'){
   player.locations=player.locations||[];
