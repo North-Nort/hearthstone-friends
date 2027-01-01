@@ -832,3 +832,10 @@ button.arena-hero-portrait:not(:disabled):hover{transform:scale(1.035)!important
 .arena-card-face.arena-card-steal-target:hover{transform:translateY(-12px) scale(1.04);}
 
 .arena-minion.heal-target,.arena-hero-portrait.heal-target{outline:3px solid #72c98b;outline-offset:3px;cursor:pointer;filter:brightness(1.12)}
+
+/* Hearthstone-style equipped weapon displayed beside the hero portrait. */
+.arena-weapon-card{position:relative;flex:0 0 88px;width:88px;height:116px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:5px 4px;border:2px solid #b88b43;border-radius:10px;background:linear-gradient(155deg,#4c3b2b,#171d2a);box-shadow:0 4px 12px #0009;color:#fff0c6;text-align:center;isolation:isolate}
+.arena-weapon-art{position:absolute;inset:0 0 20px;z-index:-1;overflow:hidden;background:#171d2a}.arena-weapon-art img{width:100%;height:100%;object-fit:cover;opacity:.88}.arena-weapon-art span{display:grid;place-items:center;height:100%;font-size:42px;color:#e4c27b}
+.arena-weapon-card>b{max-width:100%;font-size:9px;line-height:1.1;text-shadow:0 1px 3px #000;overflow-wrap:anywhere}.arena-weapon-attack,.arena-weapon-durability{position:absolute;bottom:3px;display:grid;place-items:center;width:24px;height:24px;border:2px solid #f0d48b;border-radius:50%;font-weight:900;font-size:13px;color:#fff;background:#315d9a;text-shadow:0 1px 2px #000;box-shadow:0 1px 5px #000}.arena-weapon-attack{left:2px}.arena-weapon-durability{right:2px;background:#9a5528}
+.arena-hero-weapon-attacker{cursor:pointer}.arena-hero-weapon-attacker.selected-attacker{outline:3px solid #e9c15d;outline-offset:4px;filter:brightness(1.15)}
+@media(max-width:620px){.arena-weapon-card{flex-basis:66px;width:66px;height:92px}.arena-weapon-art{inset:0 0 17px}.arena-weapon-attack,.arena-weapon-durability{width:20px;height:20px;font-size:11px}}
