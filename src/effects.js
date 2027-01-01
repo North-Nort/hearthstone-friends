@@ -3,6 +3,8 @@ export const EFFECT_TRIGGERS = [
   { id: 'deathrattle', label: 'Предсмертный хрип' },
   { id: 'resonance', label: 'Резонанс' },
   { id: 'damaged', label: 'Когда существо получает урон' },
+  { id: 'deals_damage', label: 'Когда это существо наносит урон' },
+  { id: 'owner_draws_card', label: 'Когда вы берёте карту' },
   { id: 'start_turn', label: 'В начале хода' },
   { id: 'end_turn', label: 'В конце хода' },
   { id: 'activation', label: 'При активации локации' },
