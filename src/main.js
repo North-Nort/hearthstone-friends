@@ -765,6 +765,7 @@ function applyArenaAttack(playerId,attackerIndex,targetIndex){
    const dead=(owner.board||[]).filter(minion=>Number(minion.health)<=0);
    if(dead.length){const deadIds=new Set(dead.map(minion=>minion.instanceId));owner.board=owner.board.filter(card=>!deadIds.has(card.instanceId));dead.forEach(minion=>{recordArenaCardEvent(minion.name+' погибает.','died',owner,minion);runArenaMinionTrigger(owner,minion,'deathrattle')})}
   });
+  if((attackerPlayer.board||[]).some(minion=>minion.instanceId===attacker.instanceId))runArenaMinionTrigger(attackerPlayer,attacker,'after_attack',0,{remaining:100,variables:{},eventCard:{...target},eventPlayerId:defender.id});
   finishArenaAfterDamage();
   arenaGame.message=attackerPlayer.name+' атакует '+target.name+'. Оба существа наносят ответный урон.';
  }
@@ -791,6 +792,7 @@ function applyArenaHeroAttack(playerId,targetIndex){
   arenaGame.message=attacker.name+' атакует «'+target.name+'» оружием.';
  }else{dealArenaDamage({kind:'hero',player:defender},attack);recordArenaEvent(attacker.name+' атакует героя противника оружием: '+attack+' урона.');arenaGame.message=attacker.name+' атакует героя противника оружием.'}
  weapon.durability=Math.max(0,Number(weapon.durability)-1);
+ runArenaMinionTrigger(attacker,weapon,'after_attack',0,{remaining:100,variables:{},eventCard:target?{...target}:null,eventPlayerId:target?defender.id:attacker.id});
  if(weapon.durability===0){recordArenaEvent('Оружие «'+weapon.name+'» ломается.');attacker.weapon=null;runArenaMinionTrigger(attacker,weapon,'deathrattle')}
  triggerArenaSecretsForEvent(attacker,{kind:'attack',targetType:target?'minion':'hero'});
  finishArenaAfterDamage();return true;
